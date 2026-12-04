@@ -11,7 +11,7 @@ const MODES = ['coop', 'competitif', 'equipe', 'solo'];
 const FIELDS = new Set([
   'id', 'name', 'platform', 'url', 'publisher', 'status', 'startsAt', 'endsAt', 'summary', 'why', 'similarTo', 'fit',
   'playersMin', 'playersMax', 'durationMin', 'ageMin', 'mode', 'pledges', 'shipping', 'delivery', 'funded', 'backers',
-  'raised', 'french', 'frenchNote', 'exclusives', 'sources', 'imagePages',
+  'raised', 'french', 'frenchNote', 'exclusives', 'sources', 'imagePages', 'bggId',
 ]);
 const DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
 
@@ -30,7 +30,7 @@ export function validateCampaign(c) {
   if (c.fit != null && ![1, 2, 3].includes(c.fit)) e.push('fit ∈ 1|2|3');
   for (const k of ['startsAt', 'endsAt']) if (c[k] != null && !DATE.test(c[k])) e.push(`${k} : YYYY-MM-DD`);
   if (c.status === 'live' && !c.endsAt) e.push('endsAt requis pour une campagne live');
-  for (const k of ['playersMin', 'playersMax', 'durationMin', 'ageMin', 'funded', 'backers'])
+  for (const k of ['playersMin', 'playersMax', 'durationMin', 'ageMin', 'funded', 'backers', 'bggId'])
     if (c[k] != null && (typeof c[k] !== 'number' || c[k] < 0)) e.push(`${k} : nombre ≥ 0`);
   if (c.pledges != null) {
     if (!Array.isArray(c.pledges)) e.push('pledges : tableau');
@@ -54,4 +54,36 @@ export async function campaignImage(pages, log = console.log) {
     if (buf.length <= 70_000 || quality === 42) return { image: `data:image/jpeg;base64,${buf.toString('base64')}`, imageSource: hit.source };
   }
   return null;
+}
+
+/** Statut affiché : la donnée live (plateforme) prime sur la saisie éditoriale */
+export function deriveStatus(status, live) {
+  if (!live?.state) return status;
+  if (live.state === 'live' || live.state === 'upcoming') return live.state;
+  return status === 'late' ? 'late' : 'ended';
+}
+
+/**
+ * Fusionne la fiche éditoriale (campaigns.json) avec les données vérifiées.
+ * live = données plateforme (Gamefound / Kickstarter) ; bgg = détails BGG (joueurs, langues…).
+ * Les textes (résumé, pledges, exclusivités) restent éditoriaux ; les faits mesurables viennent des sources.
+ */
+export function mergeVerified(c, { live, bgg } = {}) {
+  const out = { ...c, status: deriveStatus(c.status, live) };
+  if (live) {
+    if (live.startsAt) out.startsAt = live.startsAt;
+    if (live.endsAt) out.endsAt = live.endsAt;
+    if (live.backers != null) out.backers = live.backers;
+    if (live.percent != null) out.funded = live.percent;
+    // devise absente (widget d'une campagne terminée) : celle des pledges, qui est celle du projet
+    const currency = live.currency ?? c.pledges?.find((p) => p.currency)?.currency;
+    if (live.raised != null && currency) {
+      out.raised = new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(live.raised);
+    }
+  }
+  if (bgg) {
+    for (const k of ['playersMin', 'playersMax', 'durationMin', 'ageMin']) if (out[k] == null && bgg[k] != null) out[k] = bgg[k];
+    if (bgg.frenchVersions?.length && out.french === 'unknown') out.french = 'later';
+  }
+  return out;
 }

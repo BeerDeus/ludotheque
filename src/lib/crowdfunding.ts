@@ -18,6 +18,52 @@ export interface Pledge {
   note?: string;
 }
 
+/** Données mesurées sur la plateforme (CI : API Gamefound, stats/widget Kickstarter) */
+export interface LiveData {
+  source: 'gamefound' | 'kickstarter';
+  state: 'live' | 'upcoming' | 'ended';
+  /** ISO */
+  checkedAt: string;
+  startsAt?: string;
+  endsAt?: string;
+  backers?: number;
+  raised?: number;
+  goal?: number;
+  currency?: string;
+  percent?: number;
+  followers?: number;
+  imageUrl?: string;
+}
+
+/** Données BGG (API XML) */
+export interface BggData {
+  bggId: number;
+  name?: string;
+  complexity?: number;
+  rating?: number;
+  usersRated?: number;
+  languages?: string[];
+  frenchVersions?: { name: string; publisher?: string; year?: number }[];
+  checkedAt?: string;
+}
+
+export interface RadarItem {
+  title: string;
+  url: string;
+  creator?: string;
+  state: 'live' | 'upcoming' | 'ended';
+  startsAt?: string;
+  endsAt?: string;
+  backers?: number;
+  raised?: number;
+  currency?: string;
+  percent?: number;
+  followers?: number;
+  imageUrl?: string;
+  blurb?: string;
+  tags: string[];
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -55,6 +101,11 @@ export interface Campaign {
   /** markdown : contenu exclusif à la campagne (ce qui ne sera pas en boutique) */
   exclusives?: string;
   sources?: string[];
+  bggId?: number;
+  live?: LiveData;
+  bgg?: BggData;
+  /** dernière erreur de vérification (plateforme injoignable…) */
+  liveError?: string;
   /** data URL JPEG (CI) */
   image?: string;
   addedAt?: Timestamp | null;
@@ -63,6 +114,10 @@ export interface Campaign {
 
 export interface ScanMeta {
   scannedAt?: Timestamp | null;
+  /** dernier rafraîchissement automatique des données plateformes */
+  refreshedAt?: Timestamp | null;
+  /** campagnes Gamefound repérées automatiquement (mots-clés), non triées par Claude */
+  radar?: RadarItem[];
   /** jeux de référence utilisés pour la recherche */
   criteria?: string[];
   /** plateformes parcourues */
@@ -147,9 +202,27 @@ export function countdown(c: Campaign, now = Date.now()): { text: string; urgent
   return { text: `${n} jour${n > 1 ? 's' : ''} restant${n > 1 ? 's' : ''}`, urgent: n <= 3 };
 }
 
+/** « il y a 3 h » */
+export function ago(iso?: string | number | Date | null, now = Date.now()) {
+  if (iso == null) return '';
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '';
+  const min = Math.round((now - t) / 60_000);
+  if (min < 1) return 'à l’instant';
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `il y a ${h} h`;
+  const d = Math.round(h / 24);
+  return `il y a ${d} j`;
+}
+
+export const SOURCE_LABEL: Record<LiveData['source'], string> = { gamefound: 'Gamefound', kickstarter: 'Kickstarter' };
+
 export const formatDayFr = (s?: string) => {
   const d = parseDay(s);
-  return d ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  if (!d) return '';
+  const day = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return s && !/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${day} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : day;
 };
 
 export function formatMoney(n: number, currency = 'EUR') {

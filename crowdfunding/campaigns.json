@@ -11,7 +11,7 @@
     "BackerKit",
     "Ulule"
   ],
-  "note": "Pages Gamefound/Kickstarter non lisibles en direct : infos croisées via agrégateurs (playednow, Board Games Sorted) et annonces. Vérifier pledges et langues sur la campagne avant de pledger.",
+  "note": "Dates, contributeurs, montants et images vérifiés automatiquement (API Gamefound, Kickstarter, BGG) toutes les 6 h. Résumés, pledges et exclusivités : veille Claude, à confirmer sur la campagne.",
   "campaigns": [
     {
       "id": "scoundrels",
@@ -70,7 +70,8 @@
         "https://www.backseatgamer.com/news/scoundrels-funds-in-under-two-minutes-and-passes-590000",
         "https://boardgamesorted.co.uk/crowdfunding/",
         "https://playednow.com/crowdfunding?sort=ending&lang=en"
-      ]
+      ],
+      "bggId": 465820
     },
     {
       "id": "dust-in-the-wind",
@@ -126,7 +127,8 @@
         "https://phalanx.co.uk/games/dust-in-the-wind/",
         "https://boardgamegeek.com/boardgame/473249/dust-in-the-wind",
         "https://boardgamesorted.co.uk/crowdfunding/"
-      ]
+      ],
+      "bggId": 473249
     },
     {
       "id": "heroes-of-the-sanctum-s3",
@@ -236,7 +238,7 @@
           "name": "Jeu de base",
           "price": 39,
           "currency": "USD",
-          "note": "prix annoncé avant lancement"
+          "note": "prix annoncé avant lancement en USD ; la campagne est en dollars canadiens (CA$)"
         }
       ],
       "backers": 1525,
@@ -340,7 +342,8 @@
         "https://boardgamegeek.com/boardgame/478749/heroes-of-gravehold",
         "https://www.boardgamequest.com/crowdfunding-campaigns-of-the-week-11-23-26/",
         "https://surfinmeeple.fr/kolossal-games/6502-aeon-s-end-retour-a-gravehold-fr-3760372231002.html"
-      ]
+      ],
+      "bggId": 478749
     },
     {
       "id": "diablo-unbound",

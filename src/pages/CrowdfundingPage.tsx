@@ -9,7 +9,9 @@ import {
   FRENCH,
   PLATFORM_LABEL,
   PLATFORM_STYLE,
+  SOURCE_LABEL,
   STATUS_TABS,
+  ago,
   cheapestPledge,
   countdown,
   effectiveStatus,
@@ -22,6 +24,7 @@ import {
   useCampaigns,
   type Campaign,
   type CampaignStatus,
+  type RadarItem,
 } from '../lib/crowdfunding';
 import { useGames, useSession } from '../lib/context';
 import { formatPlayers, normalize } from '../lib/format';
@@ -55,6 +58,108 @@ function notesFor(c: Campaign) {
   ]
     .filter((x): x is string => typeof x === 'string')
     .join('\n');
+}
+
+/** Bloc « données vérifiées » : jauge de financement + source + langues BGG */
+function Verified({ c }: { c: Campaign }) {
+  const l = c.live;
+  const fr = c.bgg?.frenchVersions ?? [];
+  const currency = l?.currency ?? c.pledges?.find((p) => p.currency)?.currency;
+  if (!l && !c.bgg && !c.liveError) {
+    return <p className="text-[11px] text-slate-400">Infos de campagne non vérifiées automatiquement (page pas encore publique).</p>;
+  }
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl bg-slate-500/5 p-2.5">
+      {l && (l.raised != null || l.backers != null) && (
+        <>
+          {l.percent != null && (
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" title={`${l.percent} % financé`}>
+              <div className={cx('h-full rounded-full', l.percent >= 100 ? 'bg-emerald-500' : 'bg-accent-500')} style={{ width: `${Math.min(100, l.percent)}%` }} />
+            </div>
+          )}
+          <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px]">
+            {l.raised != null && <strong className="tabular-nums">{currency ? formatMoney(l.raised, currency) : l.raised.toLocaleString('fr-FR')}</strong>}
+            {l.percent != null && <span className="tabular-nums text-slate-600 dark:text-slate-300">{l.percent.toLocaleString('fr-FR')} %</span>}
+            {l.backers != null && <span className="text-slate-600 dark:text-slate-300">{l.backers.toLocaleString('fr-FR')} contributeurs</span>}
+            {l.followers != null && <span className="text-slate-500">{l.followers.toLocaleString('fr-FR')} abonnés</span>}
+          </p>
+        </>
+      )}
+      {fr.length > 0 && (
+        <p className="flex items-start gap-1 text-xs text-emerald-700 dark:text-emerald-300">
+          <Icon name="flag" className="mt-px size-3.5 shrink-0" />
+          <span>
+            BGG référence une version française :{' '}
+            {fr.map((v) => [v.name, v.publisher && `(${v.publisher}${v.year ? `, ${v.year}` : ''})`].filter(Boolean).join(' ')).join(' · ')}
+          </span>
+        </p>
+      )}
+      {c.bgg && !fr.length && !!c.bgg.languages?.length && (
+        <p className="text-xs text-slate-500">Langues sur BGG : {c.bgg.languages.join(', ')} — pas de version française référencée.</p>
+      )}
+      <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
+        {l && (
+          <span className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400">
+            <Icon name="check" className="size-3" /> Vérifié sur {SOURCE_LABEL[l.source]} {ago(l.checkedAt)}
+          </span>
+        )}
+        {c.bgg && (
+          <a href={`https://boardgamegeek.com/boardgame/${c.bgg.bggId}`} target="_blank" rel="noreferrer noopener" className="underline">
+            BGG{c.bgg.complexity ? ` · poids ${c.bgg.complexity}` : ''}
+            {c.bgg.rating && (c.bgg.usersRated ?? 0) >= 30 ? ` · ${c.bgg.rating}/10` : ''}
+          </a>
+        )}
+        {c.liveError && <span className="text-amber-600 dark:text-amber-400">⚠ {c.liveError}</span>}
+      </p>
+    </div>
+  );
+}
+
+function RadarList({ items }: { items: RadarItem[] }) {
+  const [open, setOpen] = useState(false);
+  if (!items.length) return null;
+  return (
+    <section className="card p-3">
+      <button className="flex w-full items-center gap-2 text-left" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <Icon name="spyglass" className="size-5 text-accent-600 dark:text-accent-400" />
+        <span className="font-display flex-1 text-[15px] font-semibold">Radar Gamefound</span>
+        <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300">{items.length}</span>
+        <Icon name={open ? 'up' : 'down'} className="size-4" />
+      </button>
+      <p className="mt-1 text-xs text-slate-500">Repérées automatiquement par mots-clés dans les campagnes Gamefound (données officielles), pas encore triées par Claude.</p>
+      {open && (
+        <ul className="mt-2 flex flex-col divide-y divide-slate-200 dark:divide-slate-800">
+          {items.map((r) => {
+            const cd = countdown({ id: r.url, name: r.title, platform: 'gamefound', url: r.url, status: r.state, startsAt: r.startsAt, endsAt: r.endsAt, summary: '', french: 'unknown' });
+            return (
+              <li key={r.url}>
+                <a href={r.url} target="_blank" rel="noreferrer noopener" className="flex items-start gap-3 py-2">
+                  {r.imageUrl ? (
+                    <img src={r.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-24 shrink-0 rounded-lg object-cover" />
+                  ) : (
+                    <Cover name={r.title} className="aspect-[16/9] w-24 shrink-0 rounded-lg text-sm" />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm leading-snug font-medium">{r.title}</span>
+                    <span className="block text-[11px] text-slate-500">
+                      {[r.creator, cd?.text, r.percent != null && `${r.percent} %`, r.followers != null && `${r.followers.toLocaleString('fr-FR')} abonnés`].filter(Boolean).join(' · ')}
+                    </span>
+                    <span className="mt-0.5 flex flex-wrap gap-1">
+                      {r.tags.map((t) => (
+                        <span key={t} className="chip bg-accent-500/10 text-[10px] text-accent-700 dark:text-accent-300">
+                          {t}
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 function CampaignCard({
@@ -174,6 +279,8 @@ function CampaignCard({
           </p>
         )}
 
+        <Verified c={c} />
+
         <div className={cx(!open && 'line-clamp-4')}>
           <Markdown>{c.summary}</Markdown>
         </div>
@@ -236,7 +343,7 @@ function CampaignCard({
                   <dd>{c.delivery}</dd>
                 </>
               )}
-              {(c.funded != null || c.backers != null || c.raised) && (
+              {!c.live && (c.funded != null || c.backers != null || c.raised) && (
                 <>
                   <dt className="text-slate-500">Financement</dt>
                   <dd>
@@ -344,6 +451,11 @@ export default function CrowdfundingPage() {
                 : 'Pas encore de veille.'}
               {meta?.platforms?.length ? ` · ${meta.platforms.join(', ')}` : ''}
             </p>
+            {meta?.refreshedAt && (
+              <p className="mt-0.5 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+                <Icon name="check" className="size-3.5" /> Chiffres et dates vérifiés sur les plateformes {ago(meta.refreshedAt.toDate())}
+              </p>
+            )}
             {meta?.note && <p className="mt-1 text-xs text-slate-500">{meta.note}</p>}
           </div>
         </section>
@@ -390,6 +502,8 @@ export default function CrowdfundingPage() {
             ))}
           </ul>
         )}
+
+        {activeTab !== 'ended' && <RadarList items={(meta?.radar ?? []).filter((r) => (activeTab === 'upcoming' ? r.state === 'upcoming' : r.state !== 'upcoming'))} />}
 
         {hiddenCount > 0 && (
           <button className="btn-ghost mx-auto text-xs" onClick={() => setShowHidden((s) => !s)}>

@@ -1,24 +1,29 @@
 name: Crowdfunding
 
-# Claude commite crowdfunding/campaigns.json (veille des campagnes) → ce workflow synchronise
-# la collection Firestore « crowdfunding » (upsert, suppression des campagnes retirées, images).
+# Synchronise la collection Firestore « crowdfunding » :
+# - à chaque veille de Claude (push de crowdfunding/campaigns.json) ;
+# - toutes les 6 h : données vérifiées sur les plateformes (API publique Gamefound, stats/widget Kickstarter,
+#   API XML BGG pour joueurs/langues) + radar des campagnes Gamefound proches des jeux de référence.
 on:
   push:
-    paths: ['crowdfunding/campaigns.json']
+    paths: ['crowdfunding/campaigns.json', 'scripts/lib/crowdfunding*.mjs']
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: firebase-admin
+  group: crowdfunding
   cancel-in-progress: false
 
 jobs:
-  apply:
+  sync:
     runs-on: ubuntu-latest
     env:
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -26,5 +31,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Tests (fichier de veille + parseurs)
+        run: node scripts/lib/crowdfunding.test.mjs
       - name: Synchroniser
         run: node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json

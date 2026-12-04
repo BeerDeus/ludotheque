@@ -188,17 +188,35 @@ BackerKit… dans l'esprit des jeux coups de cœur de l'utilisateur. Collection 
 Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, appli compagnon, legacy.
 Écarter : party games, wargames historiques, euros purs, STL/accessoires, JdR papier, duels.
 
+### Données vérifiées (automatique, workflow « Crowdfunding » toutes les 6 h + à chaque push)
+
+`crowdfunding apply` complète chaque fiche avec des **faits mesurés** (champ `live`, + `bgg`), qui priment sur la saisie :
+- **Gamefound** : API publique officielle sans auth (`/api/public/projects/getCrowdfundingProject?urlName=`,
+  `getActiveCrowdfundingProjects`, `getUpcomingCrowdfundingProjects`) → dates exactes, contributeurs, fonds, objectif,
+  devise, abonnés, image officielle. Pas de champ « late pledge » : garder `status: "late"` à la main.
+- **Kickstarter** : `/projects/<créateur>/<slug>/stats.json?v=1` (état, contributeurs, montant) + widget d'intégration
+  `/widget/card.html?v=2` (fin, devise, %, image). Prélancement = 404 → fiche non vérifiée (normal).
+- **BGG** (si `bggId` + secret `BGG_API_TOKEN`) : `thing?stats=1&versions=1` → joueurs/durée/âge si absents, poids, note,
+  **langues des versions** : une version `French` référencée fait passer `french: "unknown"` → `"later"`.
+- Statut : `live`/`upcoming`/`ended` déduits de la plateforme (`late` éditorial conservé après la fin).
+- **Radar** (`_scan.radar`) : campagnes Gamefound actives/à venir non suivies dont la description contient des
+  mots-clés des jeux de référence (`radarMatch`) → section « Radar Gamefound » de l'app, à trier lors de la veille.
+- Tout est testable en local sans Firestore : `node scripts/lib/crowdfunding.test.mjs` ; les API Gamefound et
+  Kickstarter répondent aussi en curl depuis une session cloud (utile pendant la veille pour vérifier dates/prix).
+
 ### Procédure
 
 1. Lire `crowdfunding/campaigns.json` (veille précédente) : mettre à jour les campagnes existantes (`id` stable).
 2. Chercher les campagnes **en cours**, **à venir** (pages prélancement) et **late pledge** récents :
+   - **radar** de l'app (`_scan.radar`) et `curl https://gamefound.com/api/public/projects/getActiveCrowdfundingProjects` ;
    - agrégateurs : `https://playednow.com/crowdfunding?sort=ending&lang=en` (curl OK), `https://boardgamesorted.co.uk/crowdfunding/`
      (curl OK, liste « Live now » / « Coming soon » avec pledges), Board Game Quest « Crowdfunding Campaigns of the Week » ;
    - FR : Ulule (catégorie jeux), `gameontabletop.com` (campagnes VF), forum cwowd ;
    - éditeurs à surveiller : Lucky Duck Games (Destinies), Indie Boards & Cards (Aeon's End), Cephalofair (Gloomhaven),
      Awaken Realms, Glass Cannon Unplugged, Chip Theory Games, Mythic Games, Lynnvander, Ludus Magnus…
    - pages Gamefound (rendu JS) / Kickstarter / BGG : illisibles en curl et via `web-fetch` → croiser agrégateurs + WebSearch.
-3. **VF** (`french`) : `yes` = VF proposée dans la campagne ; `later` = VF annoncée (éditeur FR partenaire, Game On Tabletop,
+3. Renseigner **`bggId`** dès qu'une fiche BGG existe (langues/versions vérifiées automatiquement ensuite).
+   **VF** (`french`) : `yes` = VF proposée dans la campagne ; `later` = VF annoncée (éditeur FR partenaire, Game On Tabletop,
    localisation retail) ; `unknown` ; `no` = VO uniquement confirmé. Toujours détailler dans `frenchNote` (qui, quand, source).
 4. **Exclusivités** (`exclusives`) : ce qui ne sera **pas** en boutique (extensions KS-only, all-in, stretch goals) —
    c'est le point clé pour l'utilisateur (trauma Destinies : extensions introuvables après la campagne).
@@ -233,7 +251,8 @@ Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, ap
     "funded": 2430, "backers": 4413, "raised": "1,2 M€",
     "french": "yes", "frenchNote": "…",
     "exclusives": "md",
-    "imagePages": ["page produit / campagne (og:image) ou URL d'image"],
+    "bggId": 465820,                   // active la vérification BGG (joueurs, langues)
+    "imagePages": ["repli si la plateforme ne fournit pas d'image : page (og:image) ou URL d'image"],
     "sources": ["URLs consultées"]
   }]
 }
