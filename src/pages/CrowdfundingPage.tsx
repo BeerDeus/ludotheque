@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import BottomNav from '../components/BottomNav';
 import Cover from '../components/Cover';
 import Header from '../components/Header';
@@ -31,9 +31,9 @@ import {
 } from '../lib/crowdfunding';
 import { useGames, useSession } from '../lib/context';
 import { formatPlayers, normalize } from '../lib/format';
-import { addGame } from '../lib/games';
+import { addGame, updateGame } from '../lib/games';
 import { MODE_ICON } from '../lib/icons';
-import { wantedOf } from '../lib/levels';
+import { today, wantedOf } from '../lib/levels';
 import { toast } from '../lib/toast';
 import { MODE_LABEL, type Game } from '../lib/types';
 import { cx } from '../lib/ui';
@@ -215,6 +215,46 @@ function useFollow(c: Campaign) {
   };
 }
 
+/** « J'ai pledgé » : passe le jeu suivi en Pledgé (ou le crée) avec le suivi du pledge pré-rempli */
+function usePledged(c: Campaign, followed?: Game) {
+  const { family } = useSession();
+  const navigate = useNavigate();
+  return () => {
+    const entry = cheapestPledge(c);
+    const raw = prompt(`Montant pledgé pour « ${c.name} » (${entry?.currency ?? 'EUR'}) :`, entry ? String(entry.price) : '');
+    if (raw === null) return;
+    const amount = raw.trim() === '' ? undefined : Number(raw.replace(',', '.'));
+    const pledge = {
+      platform: PLATFORM_LABEL[c.platform],
+      amount: Number.isFinite(amount) ? amount : undefined,
+      currency: entry?.currency && entry.currency !== 'EUR' ? entry.currency : undefined,
+      pledgedAt: today(),
+      delivery: c.delivery,
+    };
+    let id = followed?.id;
+    if (followed) void updateGame(family.id, followed.id, { status: 'pledged', pledge: { ...(followed.pledge ?? {}), ...pledge } });
+    else {
+      const r = addGame(family.id, {
+        name: c.name,
+        status: 'pledged',
+        url: c.url,
+        shop: PLATFORM_LABEL[c.platform],
+        tags: ['crowdfunding'],
+        playersMin: c.playersMin ?? 0,
+        playersMax: c.playersMax ?? 0,
+        durationMin: c.durationMin ?? 0,
+        ageMin: c.ageMin,
+        mode: c.mode,
+        notes: notesFor(c),
+        pledge,
+      });
+      id = r.id;
+      void r.done.catch((e: Error) => toast(`Erreur : ${e.message}`));
+    }
+    toast(`« ${c.name} » : pledge enregistré. Pense à la date de verrouillage des adresses`, { label: 'Voir', run: () => navigate(`/jeu/${id}`) });
+  };
+}
+
 function Actions({ c, followed, children }: { c: Campaign; followed?: Game; children?: ReactNode }) {
   const follow = useFollow(c);
   return (
@@ -223,8 +263,8 @@ function Actions({ c, followed, children }: { c: Campaign; followed?: Game; chil
         <Icon name="external" className="size-4" /> Campagne
       </a>
       {followed ? (
-        <Link to={`/jeu/${followed.id}`} className="btn-soft flex-1" onClick={(e) => e.stopPropagation()}>
-          <Icon name="check" className="size-4" /> Suivi
+        <Link to={`/jeu/${followed.id}`} className={cx('btn-soft flex-1', followed.status === 'pledged' && 'bg-orange-500/15 text-orange-800 dark:text-orange-300')} onClick={(e) => e.stopPropagation()}>
+          <Icon name={followed.status === 'pledged' ? 'parcel' : 'check'} className="size-4" /> {followed.status === 'pledged' ? 'Pledgé' : 'Suivi'}
         </Link>
       ) : (
         <button
@@ -380,6 +420,7 @@ function DetailSheet({ c, followed, hidden, onToggleHidden, onClose }: { c: Camp
         <Facts c={c} />
         <Funding c={c} />
         <Actions c={c} followed={followed} />
+        {followed?.status !== 'pledged' && (c.status === 'live' || c.status === 'late') && <PledgedButton c={c} followed={followed} />}
         <Markdown>{c.summary}</Markdown>
         {c.why && (
           <section className="rounded-xl bg-gold-400/10 p-2.5">
@@ -486,6 +527,15 @@ function DetailSheet({ c, followed, hidden, onToggleHidden, onClose }: { c: Camp
   );
 }
 
+function PledgedButton({ c, followed }: { c: Campaign; followed?: Game }) {
+  const pledged = usePledged(c, followed);
+  return (
+    <button className="btn w-full border border-orange-500/40 bg-orange-500/10 text-orange-800 hover:bg-orange-500/20 dark:text-orange-300" onClick={pledged}>
+      <Icon name="parcel" className="size-4" /> J’ai pledgé : suivre la livraison
+    </button>
+  );
+}
+
 // ---------------------------------------------------------------- page
 
 const Toggle = ({ on, onClick, icon, children }: { on: boolean; onClick: () => void; icon: IconName; children: ReactNode }) => (
@@ -519,7 +569,16 @@ export default function CrowdfundingPage() {
   const [seenBefore] = useState(loadSeen);
   const [tab, setTab] = useState<CampaignStatus>('live');
   const [prefs, setPrefs] = useState(loadPrefs);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // fiche ouverte = paramètre ?c= : le bouton retour ferme la fiche au lieu de quitter la page
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const openId = params.get('c');
+  const openSheet = (id: string) => setParams({ c: id }, { state: { sheet: true } });
+  const closeSheet = () => {
+    if ((location.state as { sheet?: boolean } | null)?.sheet) navigate(-1);
+    else setParams({}, { replace: true });
+  };
   const [adding, setAdding] = useState(false);
   const [about, setAbout] = useState(false);
 
@@ -562,7 +621,7 @@ export default function CrowdfundingPage() {
   };
   const isNew = (c: Campaign) => !!seenBefore && (c.addedAt?.toMillis() ?? 0) > seenBefore;
   const scanned = meta?.scannedAt?.toDate();
-  const cardProps = (c: Campaign): CardProps => ({ c, followed: followedOf(c), hidden: hidden.includes(c.id), isNew: isNew(c), onOpen: () => setOpenId(c.id) });
+  const cardProps = (c: Campaign): CardProps => ({ c, followed: followedOf(c), hidden: hidden.includes(c.id), isNew: isNew(c), onOpen: () => openSheet(c.id) });
 
   return (
     <>
@@ -668,7 +727,7 @@ export default function CrowdfundingPage() {
       </main>
 
       {opened && (
-        <DetailSheet c={opened} followed={followedOf(opened)} hidden={hidden.includes(opened.id)} onToggleHidden={() => toggleHidden(opened.id)} onClose={() => setOpenId(null)} />
+        <DetailSheet c={opened} followed={followedOf(opened)} hidden={hidden.includes(opened.id)} onToggleHidden={() => toggleHidden(opened.id)} onClose={closeSheet} />
       )}
       <BottomNav onAdd={() => setAdding(true)} wantedExpansions={wantedOf(games).length} />
       {adding && <QuickAdd initialStatus="watch" onClose={() => setAdding(false)} />}

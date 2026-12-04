@@ -1,18 +1,21 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type Status = 'owned' | 'wishlist' | 'watch';
+/** pledged = soutenu en crowdfunding, en attente de livraison */
+export type Status = 'owned' | 'pledged' | 'wishlist' | 'watch';
 export type Priority = 1 | 2 | 3;
 
-export const STATUSES: Status[] = ['owned', 'wishlist', 'watch'];
+export const STATUSES: Status[] = ['owned', 'pledged', 'wishlist', 'watch'];
 
 export const STATUS_LABEL: Record<Status, string> = {
   owned: 'Possédé',
+  pledged: 'Pledgé',
   wishlist: 'Wishlist',
   watch: 'À surveiller',
 };
 
 export const STATUS_LABEL_PLURAL: Record<Status, string> = {
   owned: 'Possédés',
+  pledged: 'Pledgés',
   wishlist: 'Wishlist',
   watch: 'À surveiller',
 };
@@ -63,6 +66,25 @@ export interface BggRef {
   name: string;
 }
 
+/** Suivi d'un pledge (statut « pledged ») */
+export interface PledgeInfo {
+  /** Kickstarter, Gamefound… */
+  platform?: string;
+  amount?: number;
+  /** défaut EUR */
+  currency?: string;
+  /** YYYY-MM-DD */
+  pledgedAt?: string;
+  /** livraison estimée : « 2027-12 », « fin 2027 »… */
+  delivery?: string;
+  /** date de verrouillage des adresses (YYYY-MM-DD) */
+  addressLock?: string;
+  /** adresse à jour dans le pledge manager ; false = à refaire (ex. déménagement) */
+  addressOk?: boolean;
+  /** lien du pledge manager / de la page « mon pledge » */
+  managerUrl?: string;
+}
+
 /** Champs saisis par l'utilisateur */
 export interface GameBase {
   name: string;
@@ -89,6 +111,7 @@ export interface GameBase {
   /** Matériel manquant / abîmé (markdown) */
   missingParts?: string;
   expansions?: Expansion[];
+  pledge?: PledgeInfo;
   createdAt?: Timestamp | null;
 }
 

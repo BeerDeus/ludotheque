@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router';
 import { isWants, useGames, type StatusFilter } from '../lib/context';
 import { loadSeen, useScanMeta } from '../lib/crowdfunding';
+import { pledgeAlerts } from '../lib/pledge';
 import { cx } from '../lib/ui';
 import Icon, { type IconName } from './Icon';
 
@@ -21,6 +22,7 @@ export default function BottomNav({ onAdd, wantedExpansions = 0 }: { onAdd: () =
   const cf = useScanMeta();
   const onCrowdfunding = pathname.startsWith('/crowdfunding');
   const cfFresh = (cf?.scannedAt?.toMillis() ?? 0) > loadSeen();
+  const addressAlert = pledgeAlerts(games).length > 0;
 
   const isActive = (k: TabKey) =>
     k === 'crowdfunding' ? onCrowdfunding : !onCrowdfunding && (k === 'wants' ? isWants(filters.status) : filters.status === k);
@@ -61,6 +63,11 @@ export default function BottomNav({ onAdd, wantedExpansions = 0 }: { onAdd: () =
         {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-accent-500" />}
         <span className="relative">
           <Icon name={TABS[k].icon} className="size-6" />
+          {k === 'wants' && addressAlert && (
+            <span className="absolute -bottom-0.5 -left-1.5 grid size-3.5 place-items-center rounded-full bg-red-600 text-[9px] font-bold text-white ring-2 ring-slate-50 dark:ring-slate-950" title="Adresse de pledge à vérifier">
+              !
+            </span>
+          )}
           {n > 0 && (
             <span
               className={cx(

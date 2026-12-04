@@ -6,6 +6,11 @@ export const STATUS_STYLE: Record<Status, { chip: string; active: string; dot: s
     active: 'bg-emerald-600 text-white',
     dot: 'bg-emerald-500',
   },
+  pledged: {
+    chip: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+    active: 'bg-orange-600 text-white',
+    dot: 'bg-orange-500',
+  },
   wishlist: {
     chip: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
     active: 'bg-violet-600 text-white',

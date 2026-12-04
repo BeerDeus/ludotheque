@@ -9,7 +9,10 @@ import QuickAdd from '../components/QuickAdd';
 import Spinner from '../components/Spinner';
 import WantedExpansions from '../components/WantedExpansions';
 import { wantedOf } from '../lib/levels';
-import { isWants, useGames } from '../lib/context';
+import { isWants, useGames, useSession } from '../lib/context';
+import PledgeAlerts from '../components/PledgeAlerts';
+import { markMoved } from '../lib/pledge';
+import { toast } from '../lib/toast';
 import { cx } from '../lib/ui';
 import { applyFilters } from '../lib/filter';
 import { STATUS_LABEL_PLURAL } from '../lib/types';
@@ -19,6 +22,7 @@ function WantsSwitch() {
   const { games, filters, setFilters } = useGames();
   const opts = [
     { key: 'wants', label: 'Toutes', n: games.filter((g) => g.status !== 'owned').length },
+    { key: 'pledged', label: 'Pledgés', n: games.filter((g) => g.status === 'pledged').length },
     { key: 'wishlist', label: 'Wishlist', n: games.filter((g) => g.status === 'wishlist').length },
     { key: 'watch', label: 'Surveillés', n: games.filter((g) => g.status === 'watch').length },
   ] as const;
@@ -31,7 +35,7 @@ function WantsSwitch() {
           aria-selected={filters.status === o.key}
           onClick={() => setFilters({ status: o.key })}
           className={cx(
-            'flex-1 rounded-lg px-2 py-1.5 text-sm font-medium transition',
+            'flex-1 rounded-lg px-1 py-1.5 text-[13px] font-medium whitespace-nowrap transition',
             filters.status === o.key ? 'bg-slate-50 text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100' : 'text-slate-600 dark:text-slate-400',
           )}
         >
@@ -39,6 +43,26 @@ function WantsSwitch() {
         </button>
       ))}
     </div>
+  );
+}
+
+/** Déménagement : toutes les adresses de pledge passent « à mettre à jour » */
+function MovedButton() {
+  const { games } = useGames();
+  const { family } = useSession();
+  const pledged = games.filter((g) => g.status === 'pledged');
+  if (!pledged.length) return null;
+  return (
+    <button
+      className="btn-soft self-start text-xs"
+      onClick={() => {
+        if (!confirm(`Marquer l'adresse des ${pledged.length} pledge(s) comme « à mettre à jour » ? Un rappel s'affichera jusqu'à ce que tu confirmes chacun.`)) return;
+        void markMoved(family.id, pledged);
+        toast('Adresses à mettre à jour : suis la liste en haut de page');
+      }}
+    >
+      <Icon name="map" className="size-4" /> J’ai déménagé
+    </button>
   );
 }
 
@@ -54,7 +78,9 @@ export default function ListPage() {
       <Header />
       <main className="mx-auto flex max-w-3xl flex-col gap-3 px-3 pt-3" style={{ paddingBottom: 'calc(6rem + env(safe-area-inset-bottom))' }}>
         <FilterBar />
+        <PledgeAlerts />
         {isWants(filters.status) && <WantsSwitch />}
+        {filters.status === 'pledged' && <MovedButton />}
         {showWanted && <WantedExpansions games={games} />}
         {loading ? (
           <div className="grid place-items-center py-16">

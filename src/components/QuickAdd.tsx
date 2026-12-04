@@ -4,6 +4,7 @@ import { useGames, useSession } from '../lib/context';
 import { allTags } from '../lib/filter';
 import { normalize, parseTags } from '../lib/format';
 import { addGame } from '../lib/games';
+import { today } from '../lib/levels';
 import { toast } from '../lib/toast';
 import { PRIORITY_LABEL, STATUS_LABEL, type GameBase, type Priority, type Status } from '../lib/types';
 import { cx } from '../lib/ui';
@@ -44,7 +45,11 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
   const extra = (): Partial<GameBase> => {
     const owned = status === 'owned';
     return {
-      ...(owned ? { priceBought: num(price) } : { priceTarget: num(price), priority }),
+      ...(owned
+        ? { priceBought: num(price) }
+        : status === 'pledged'
+          ? { pledge: { amount: num(price), platform: shop.trim() || undefined, pledgedAt: today() } }
+          : { priceTarget: num(price), priority }),
       shop: shop.trim(),
       url: url.trim(),
       tags: parseTags(tags),
@@ -139,7 +144,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
               <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="label" htmlFor="qa-price">{status === 'owned' ? 'Prix payé (€)' : 'Prix cible (€)'}</label>
+                    <label className="label" htmlFor="qa-price">{status === 'owned' ? 'Prix payé (€)' : status === 'pledged' ? 'Montant pledgé (€)' : 'Prix cible (€)'}</label>
                     <input id="qa-price" className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} pattern="[0-9]+([.,][0-9]{1,2})?" />
                   </div>
                   <div>
@@ -147,7 +152,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
                     <input id="qa-shop" className="input" value={shop} onChange={(e) => setShop(e.target.value)} />
                   </div>
                 </div>
-                {status !== 'owned' && (
+                {status !== 'owned' && status !== 'pledged' && (
                   <div>
                     <span className="label">Priorité</span>
                     <div className="grid grid-cols-3 gap-1">

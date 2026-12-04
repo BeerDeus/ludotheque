@@ -111,6 +111,13 @@ const ICONS = {
     </>
   ),
   // coffre (boîte autonome)
+  // colis (pledge en attente de livraison)
+  parcel: (
+    <>
+      <path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z" {...D} />
+      <path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4zM3.5 7.5 12 11.5l8.5-4M12 11.5v9M7.8 5.5l8.4 4v3" />
+    </>
+  ),
   chest: (
     <>
       <path d="M3.5 11h17v8.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" {...D} />

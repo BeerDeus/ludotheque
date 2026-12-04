@@ -52,10 +52,10 @@ Familles / accès
 <json> : JSON inline, @fichier.json, ou - (stdin).
 Famille par défaut : --family, sinon $LUDO_FAMILY, sinon l'unique famille existante.`;
 
-const BASE_FIELDS = ['name', 'status', 'playersMin', 'playersMax', 'durationMin', 'ageMin', 'priceBought', 'priceTarget', 'shop', 'url', 'priority', 'myRating', 'level', 'mode', 'plays', 'loanedTo', 'notes', 'tags', 'missingParts', 'expansions'];
+const BASE_FIELDS = ['pledge', 'name', 'status', 'playersMin', 'playersMax', 'durationMin', 'ageMin', 'priceBought', 'priceTarget', 'shop', 'url', 'priority', 'myRating', 'level', 'mode', 'plays', 'loanedTo', 'notes', 'tags', 'missingParts', 'expansions'];
 const ENRICHED_FIELDS = ['expansionsAdd', 'expansionsPatch', 'expansionImages', 'bggId', 'coverUrl', 'thumbUrl', 'customCover', 'coverPages', 'coverSource', 'yearPublished', 'bggRating', 'bggExpansions', 'autofillNote', 'complexity', 'rulesSummary', 'setup', 'turnStructure', 'endCondition', 'tips', 'variants', 'sources'];
 const ALLOWED = new Set([...BASE_FIELDS, ...ENRICHED_FIELDS]);
-const STATUSES = ['owned', 'wishlist', 'watch'];
+const STATUSES = ['owned', 'pledged', 'wishlist', 'watch'];
 
 // ---------- args ----------
 const argv = process.argv.slice(2);

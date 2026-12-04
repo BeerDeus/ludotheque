@@ -14,7 +14,8 @@ export function useSession() {
 }
 
 export type StatusFilter = Status | 'all' | 'wants';
-export const isWants = (s: StatusFilter) => s === 'wants' || s === 'wishlist' || s === 'watch';
+/** onglet « Envies » : tout ce qui n'est pas encore à la maison */
+export const isWants = (s: StatusFilter) => s === 'wants' || s === 'wishlist' || s === 'watch' || s === 'pledged';
 
 export type SortKey = 'name' | 'rating' | 'priority' | 'price' | 'duration' | 'recent' | 'lastPlayed' | 'plays';
 export type ViewMode = 'list' | 'grid';

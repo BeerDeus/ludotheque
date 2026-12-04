@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import BggAttribution from '../components/BggAttribution';
 import ChoiceChips from '../components/ChoiceChips';
 import Plays from '../components/Plays';
+import PledgePanel from '../components/PledgePanel';
 import Cover from '../components/Cover';
 import CoverPicker from '../components/CoverPicker';
 import Lightbox from '../components/Lightbox';
@@ -19,7 +20,7 @@ import { formatDate, formatPlayers, formatPrice, isEnriched, parseTags } from '.
 import { toast } from '../lib/toast';
 import { deleteGame, setStatus, updateGame } from '../lib/games';
 import { MODE_ICON } from '../lib/icons';
-import { levelOf } from '../lib/levels';
+import { levelOf, today } from '../lib/levels';
 import { ENRICHED_SECTIONS, LEVELS, LEVEL_LABEL, MODES, MODE_LABEL, PRIORITY_LABEL, STATUS_LABEL, type EnrichedSectionKey, type Game, type Priority } from '../lib/types';
 import { cx } from '../lib/ui';
 
@@ -130,9 +131,14 @@ export default function DetailPage() {
           onChange={(s) => {
             const prev = game.status;
             void setStatus(family.id, game.id, s);
+            // premier passage en « Pledgé » : on pré-remplit le suivi du pledge
+            if (s === 'pledged' && !game.pledge)
+              save({ pledge: { platform: game.shop || undefined, amount: game.priceTarget, pledgedAt: today() } as Game['pledge'] });
             toast(`Statut : ${STATUS_LABEL[s]}`, { label: 'Annuler', run: () => void setStatus(family.id, game.id, prev) });
           }}
         />
+
+        {game.status === 'pledged' && <PledgePanel game={game} />}
 
         <section className="card flex flex-col gap-3 p-4">
           <div>

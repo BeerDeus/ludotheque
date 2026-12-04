@@ -6,6 +6,7 @@ import { LEVEL_STYLE, levelOf, playsCount } from '../lib/levels';
 import { toast } from '../lib/toast';
 import { LEVEL_LABEL, MODE_LABEL, STATUS_LABEL, type Game } from '../lib/types';
 import { STATUS_STYLE, cx } from '../lib/ui';
+import { formatPledgeAmount, pledgeAlerts } from '../lib/pledge';
 import Cover from './Cover';
 import { MODE_ICON, STATUS_ICON } from '../lib/icons';
 import Icon, { type IconName } from './Icon';
@@ -16,8 +17,29 @@ function useMarkOwned(game: Game) {
   return () => {
     const prev = game.status;
     void setStatus(family.id, game.id, 'owned');
-    toast(`« ${game.name} » marqué possédé`, { label: 'Annuler', run: () => void setStatus(family.id, game.id, prev) });
+    toast(`« ${game.name} » ${prev === 'pledged' ? 'reçu' : 'marqué possédé'}`, { label: 'Annuler', run: () => void setStatus(family.id, game.id, prev) });
   };
+}
+
+function PledgeBadge({ game }: { game: Game }) {
+  const p = game.pledge ?? {};
+  const alert = pledgeAlerts([game])[0];
+  return (
+    <>
+      {p.delivery && (
+        <span className="chip bg-orange-500/10 text-orange-700 dark:text-orange-300">
+          <Icon name="parcel" className="size-3.5" />
+          livraison {p.delivery}
+        </span>
+      )}
+      {alert && (
+        <span className={cx('chip font-semibold', alert.urgent ? 'bg-red-600 text-white' : 'bg-red-500/15 text-red-700 dark:text-red-300')}>
+          <Icon name="warning" className="size-3.5" />
+          adresse{alert.days != null && alert.days >= 0 ? ` · J-${alert.days}` : ''}
+        </span>
+      )}
+    </>
+  );
 }
 
 const coverOf = (g: Game) => (g.customCover ? g.coverUrl : g.thumbUrl || g.coverUrl);
@@ -66,13 +88,18 @@ function Badges({ game, showStatus }: { game: Game; showStatus: boolean }) {
           {game.mode === 'coop' ? 'Coop' : game.mode === 'solo' ? 'Solo' : game.mode === 'equipe' ? 'Équipes' : 'Versus'}
         </span>
       )}
-      {game.status !== 'owned' && game.priority === 1 && (
+      {game.status === 'pledged' && <PledgeBadge game={game} />}
+      {game.status !== 'owned' && game.status !== 'pledged' && game.priority === 1 && (
         <span className="chip bg-red-500/10 text-red-700 dark:text-red-300">
           <Icon name="torch" className="size-3.5" />
           Prioritaire
         </span>
       )}
-      {price != null && <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300">{formatPrice(price)}</span>}
+      {price != null && (
+        <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300">
+          {game.status === 'pledged' && game.pledge?.amount != null ? formatPledgeAmount(game.pledge) : formatPrice(price)}
+        </span>
+      )}
       {game.loanedTo?.trim() && (
         <span className="chip bg-gold-400/20 text-gold-600 dark:text-gold-300">
           <Icon name="key" className="size-3.5" />
@@ -124,7 +151,7 @@ export default function GameCard({ game, showStatus }: { game: Game; showStatus:
       {game.status !== 'owned' && (
         <button className="btn-soft shrink-0 flex-col self-center px-2.5 text-[11px] leading-tight" onClick={markOwned} title="Marquer comme possédé">
           <Icon name="shield" className="size-5" />
-          Acheté
+          {game.status === 'pledged' ? 'Reçu' : 'Acheté'}
         </button>
       )}
     </li>

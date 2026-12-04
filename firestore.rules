@@ -107,7 +107,7 @@ service cloud.firestore {
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 200
-          && request.resource.data.status in ['owned', 'wishlist', 'watch'];
+          && request.resource.data.status in ['owned', 'pledged', 'wishlist', 'watch'];
       }
     }
   }

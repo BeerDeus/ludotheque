@@ -31,7 +31,7 @@ Saisi par l'utilisateur :
 | champ | type | note |
 |---|---|---|
 | name | string | requis |
-| status | `'owned' \| 'wishlist' \| 'watch'` | |
+| status | `'owned' \| 'pledged' \| 'wishlist' \| 'watch'` | pledged = soutenu en crowdfunding, en attente de livraison |
 | playersMin, playersMax | number | 0 = inconnu |
 | durationMin | number | durée typique en minutes, 0 = inconnue |
 | ageMin? | number | âge minimum conseillé |
@@ -47,6 +47,7 @@ Saisi par l'utilisateur :
 | plays? | `{ id, date: 'YYYY-MM-DD', players?, winner?, note? }[]` | journal des parties — **jamais modifié par l'enrichissement** |
 | loanedTo? | string | « prêté à » |
 | expansions? | `{ id, name, owned, wanted?, kind?, thumb?, bggId?, notes? }[]` (wanted = en wishlist) | extensions possédées ou suivies — **jamais modifiées par l'enrichissement** |
+| pledge? | `{ platform?, amount?, currency?, pledgedAt?, delivery?, addressLock?: 'YYYY-MM-DD', addressOk?, managerUrl? }` | suivi d'un pledge : rappel d'adresse 30 j avant `addressLock`, `addressOk: false` = à refaire (déménagement) — **jamais modifié par l'enrichissement** |
 | createdAt | Timestamp | |
 
 Enrichi par Claude :
