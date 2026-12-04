@@ -8,10 +8,11 @@ const PLATFORMS = ['kickstarter', 'gamefound', 'ulule', 'backerkit', 'kisskiss',
 const STATUSES = ['live', 'upcoming', 'late', 'ended'];
 const FRENCH = ['yes', 'later', 'unknown', 'no'];
 const MODES = ['coop', 'competitif', 'equipe', 'solo'];
+export const THEMES = ['medieval', 'fantasy', 'pirate', 'antique', 'historique', 'western', 'horreur', 'contemporain', 'futuriste'];
 const FIELDS = new Set([
   'id', 'name', 'platform', 'url', 'publisher', 'status', 'startsAt', 'endsAt', 'summary', 'why', 'similarTo', 'fit',
   'playersMin', 'playersMax', 'durationMin', 'ageMin', 'mode', 'pledges', 'shipping', 'delivery', 'funded', 'backers',
-  'raised', 'french', 'frenchNote', 'exclusives', 'sources', 'imagePages', 'bggId',
+  'raised', 'french', 'frenchNote', 'exclusives', 'sources', 'imagePages', 'bggId', 'verified', 'theme',
 ]);
 const DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
 
@@ -39,51 +40,39 @@ export function validateCampaign(c) {
       if (p?.currency != null && !/^[A-Z]{3}$/.test(p.currency)) e.push(`pledges[${i}].currency : code ISO (EUR, USD…)`);
     });
   }
+  if (c.verified != null) {
+    const v = c.verified;
+    if (typeof v !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(v.at ?? '') || !Array.isArray(v.checks) || !v.checks.length)
+      e.push('verified : { at: "YYYY-MM-DD", checks: ["…"], unverified?: ["…"] }');
+  }
+  if (c.theme != null && !THEMES.includes(c.theme)) e.push(`theme ∈ ${THEMES.join('|')}`);
   for (const k of ['similarTo', 'sources', 'imagePages'])
     if (c[k] != null && (!Array.isArray(c[k]) || c[k].some((x) => typeof x !== 'string'))) e.push(`${k} : tableau de chaînes`);
   return e;
 }
 
-/** Image 16:9 (bannière de campagne) en JPEG compact → { image, imageSource } */
+/** Image 16:9 en JPEG compact → { image, imageSource }.
+ *  Bannière (≥ 1,4:1) : recadrée. Boîte / visuel carré : affiché entier sur un fond flouté de lui-même. */
 export async function campaignImage(pages, log = console.log) {
   const hit = await bytesFromPages(pages, log);
   if (!hit) return null;
-  const base = sharp(hit.bytes, { failOn: 'none' }).rotate().flatten({ background: '#ffffff' }).resize(640, 360, { fit: 'cover', position: 'attention' });
+  const W = 640;
+  const H = 360;
+  const src = sharp(hit.bytes, { failOn: 'none' }).rotate().flatten({ background: '#ffffff' });
+  const { width = W, height = H } = await src.clone().metadata();
+  let base;
+  if (width / height >= 1.4) {
+    base = src.clone().resize(W, H, { fit: 'cover', position: 'attention' });
+  } else {
+    const bg = await src.clone().resize(W, H, { fit: 'cover' }).blur(18).modulate({ brightness: 0.7 }).toBuffer();
+    const fg = await src.clone().resize(W, H, { fit: 'inside' }).toBuffer();
+    base = sharp(bg).composite([{ input: fg, gravity: 'center' }]);
+  }
+  const raw = await base.png().toBuffer();
   for (const quality of [72, 62, 52, 42]) {
-    const buf = await base.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
+    const buf = await sharp(raw).jpeg({ quality, mozjpeg: true }).toBuffer();
     if (buf.length <= 70_000 || quality === 42) return { image: `data:image/jpeg;base64,${buf.toString('base64')}`, imageSource: hit.source };
   }
   return null;
 }
 
-/** Statut affiché : la donnée live (plateforme) prime sur la saisie éditoriale */
-export function deriveStatus(status, live) {
-  if (!live?.state) return status;
-  if (live.state === 'live' || live.state === 'upcoming') return live.state;
-  return status === 'late' ? 'late' : 'ended';
-}
-
-/**
- * Fusionne la fiche éditoriale (campaigns.json) avec les données vérifiées.
- * live = données plateforme (Gamefound / Kickstarter) ; bgg = détails BGG (joueurs, langues…).
- * Les textes (résumé, pledges, exclusivités) restent éditoriaux ; les faits mesurables viennent des sources.
- */
-export function mergeVerified(c, { live, bgg } = {}) {
-  const out = { ...c, status: deriveStatus(c.status, live) };
-  if (live) {
-    if (live.startsAt) out.startsAt = live.startsAt;
-    if (live.endsAt) out.endsAt = live.endsAt;
-    if (live.backers != null) out.backers = live.backers;
-    if (live.percent != null) out.funded = live.percent;
-    // devise absente (widget d'une campagne terminée) : celle des pledges, qui est celle du projet
-    const currency = live.currency ?? c.pledges?.find((p) => p.currency)?.currency;
-    if (live.raised != null && currency) {
-      out.raised = new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(live.raised);
-    }
-  }
-  if (bgg) {
-    for (const k of ['playersMin', 'playersMax', 'durationMin', 'ageMin']) if (out[k] == null && bgg[k] != null) out[k] = bgg[k];
-    if (bgg.frenchVersions?.length && out.french === 'unknown') out.french = 'later';
-  }
-  return out;
-}

@@ -34,7 +34,6 @@ test('crowdfunding/campaigns.json est valide', () => {
 
 // ---------- données vérifiées ----------
 import { liveFromGamefound, parseCampaignUrl, parseKickstarterWidget, parseVersions, radarMatch } from './crowdfunding-live.mjs';
-import { deriveStatus, mergeVerified } from './crowdfunding.mjs';
 
 test('parseCampaignUrl', () => {
   assert.deepEqual(parseCampaignUrl('https://gamefound.com/en/projects/awaken-realms/scoundrels'), { platform: 'gamefound', creator: 'awaken-realms', slug: 'scoundrels' });
@@ -77,22 +76,15 @@ test('parseVersions (BGG)', () => {
   assert.deepEqual(v[0], { name: 'French edition', languages: ['French'], publishers: ['Matagot'], year: 2027 });
 });
 
-test('mergeVerified / deriveStatus', () => {
-  const ed = { ...ok, status: 'live', french: 'unknown', pledges: [{ name: 'Core', price: 69, currency: 'EUR' }] };
-  assert.equal(deriveStatus('live', { state: 'ended' }), 'ended');
-  assert.equal(deriveStatus('late', { state: 'ended' }), 'late');
-  assert.equal(deriveStatus('upcoming', { state: 'live' }), 'live');
-  const m = mergeVerified(ed, { live: { state: 'live', endsAt: '2026-12-22T19:00:00Z', backers: 5, raised: 1000, percent: 120 }, bgg: { frenchVersions: [{ name: 'VF' }], playersMin: 1 } });
-  assert.equal(m.endsAt, '2026-12-22T19:00:00Z');
-  assert.equal(m.backers, 5);
-  assert.equal(m.funded, 120);
-  assert.match(m.raised, /1\s?000\s?€/);
-  assert.equal(m.french, 'later');
-  assert.equal(m.playersMin, 1);
-  assert.equal(mergeVerified({ ...ed, french: 'yes' }, { bgg: { frenchVersions: [{ name: 'VF' }] } }).french, 'yes');
+test('verified / theme', () => {
+  assert.deepEqual(validateCampaign({ ...ok, verified: { at: '2026-12-04', checks: ['dates (API Gamefound)'] }, theme: 'fantasy' }), []);
+  assert.match(validateCampaign({ ...ok, verified: { at: 'hier', checks: [] } }).join(), /verified/);
+  assert.match(validateCampaign({ ...ok, theme: 'spatial' }).join(), /theme/);
 });
 
 test('radarMatch', () => {
-  assert.deepEqual(radarMatch('Scoundrels', 'a fully cooperative, stealth-driven dungeon crawler'), ['coop', 'dungeon crawler']);
+  assert.deepEqual(radarMatch('Scoundrels', 'a fully cooperative, stealth-driven dungeon crawler'), ['médiéval/fantasy', 'coop', 'dungeon crawler']);
   assert.deepEqual(radarMatch('Dungeon Tiles', 'STL files for 3D printing dungeon crawlers'), []);
+  assert.deepEqual(radarMatch('Mech Rising', 'a cooperative sci-fi campaign with giant mechs'), []);
+  assert.ok(radarMatch('Crown of Ash', 'a cooperative medieval fantasy campaign with knights').includes('médiéval/fantasy'));
 });

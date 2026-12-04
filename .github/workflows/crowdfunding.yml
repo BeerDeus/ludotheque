@@ -1,15 +1,24 @@
 name: Crowdfunding
 
-# Synchronise la collection Firestore « crowdfunding » :
-# - à chaque veille de Claude (push de crowdfunding/campaigns.json) ;
-# - toutes les 6 h : données vérifiées sur les plateformes (API publique Gamefound, stats/widget Kickstarter,
-#   API XML BGG pour joueurs/langues) + radar des campagnes Gamefound proches des jeux de référence.
+# Veille crowdfunding : Claude vérifie lui-même les campagnes (outil scripts/crowdfunding-check.mjs) puis commite
+# crowdfunding/campaigns.json. Ce workflow ne fait qu'écrire ce fichier dans Firestore (aucune donnée modifiée par script).
+# Mode « check » (manuel) : affiche dans les logs les vérifications BGG (token requis) pour que Claude les lise.
 on:
   push:
-    paths: ['crowdfunding/campaigns.json', 'scripts/lib/crowdfunding*.mjs']
-  schedule:
-    - cron: '23 */6 * * *'
+    paths: ['crowdfunding/campaigns.json']
   workflow_dispatch:
+    inputs:
+      mode:
+        description: apply = écrire dans Firestore ; check = afficher les vérifications (BGG, plateformes, radar)
+        type: choice
+        default: check
+        options: [check, apply]
+      bgg_names:
+        description: (check) noms à chercher sur BGG, séparés par |
+        required: false
+      bgg_ids:
+        description: (check) ids BGG à détailler (versions/langues), séparés par des virgules
+        required: false
 
 permissions:
   contents: read
@@ -19,11 +28,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sync:
+  run:
     runs-on: ubuntu-latest
     env:
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
+      MODE: ${{ github.event_name == 'push' && 'apply' || inputs.mode }}
+      BGG_NAMES: ${{ inputs.bgg_names }}
+      BGG_IDS: ${{ inputs.bgg_ids }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -33,5 +45,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Tests (fichier de veille + parseurs)
         run: node scripts/lib/crowdfunding.test.mjs
-      - name: Synchroniser
+      - name: Vérifications (lecture seule)
+        if: env.MODE == 'check'
+        run: |
+          if [ -n "$BGG_NAMES$BGG_IDS" ]; then
+            node scripts/crowdfunding-check.mjs --bgg-names "$BGG_NAMES" --bgg-ids "$BGG_IDS"
+          else
+            node scripts/crowdfunding-check.mjs --bgg
+          fi
+      - name: Écrire dans Firestore
+        if: env.MODE == 'apply'
         run: node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json

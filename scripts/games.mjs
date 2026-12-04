@@ -13,8 +13,7 @@ import { getSecurityRules } from 'firebase-admin/security-rules';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { findGame, things, toGamePatch } from './lib/bgg.mjs';
 import { bytesFromPages, coverFromPages, toDataUrl, wikipediaImage } from './lib/covers.mjs';
-import { CF_META_ID, campaignImage, mergeVerified, validateCampaign } from './lib/crowdfunding.mjs';
-import { bggDetails, gamefoundList, gamefoundProject, kickstarterProject, liveFromGamefound, liveFromGamefoundUpcoming, parseCampaignUrl, radarMatch } from './lib/crowdfunding-live.mjs';
+import { CF_META_ID, campaignImage, validateCampaign } from './lib/crowdfunding.mjs';
 
 const USAGE = `Usage: node scripts/games.mjs <commande> [args] [--family <fid>]
 
@@ -37,10 +36,9 @@ Jeux
                               --reset : vide d'abord les champs remplis par l'autofill (sauf images perso)
 
 Crowdfunding (veille, collection globale crowdfunding/*)
-  crowdfunding apply <fichier> [--offline]
-                              Synchronise Firestore avec le fichier (crowdfunding/campaigns.json) :
-                              upsert, suppression des absentes, image ; + données vérifiées (API Gamefound,
-                              stats/widget Kickstarter, BGG si BGG_API_TOKEN) et radar Gamefound. --offline : sans réseau
+  crowdfunding apply <fichier>  Écrit dans Firestore le fichier vérifié par Claude (crowdfunding/campaigns.json) :
+                              upsert, suppression des absentes, image (imagePages). Aucune donnée modifiée par script.
+                              Vérifications : node scripts/crowdfunding-check.mjs (outil de Claude, cf. CLAUDE.md)
   crowdfunding list           Campagnes en base (sans les images)
 
 Familles / accès
@@ -72,7 +70,6 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--all') flags.all = true;
   else if (a === '--force') flags.force = true;
   else if (a === '--reset') flags.reset = true;
-  else if (a === '--offline') flags.offline = true;
   else if (a === '--applied') flags.applied = argv[++i];
   else if (a === '-h' || a === '--help') flags.help = true;
   else pos.push(a);
@@ -647,70 +644,13 @@ const commands = {
 
     const existing = new Map((await col.get()).docs.map((d) => [d.id, d]));
     const now = Date.now();
-
-    // --- données vérifiées : plateformes ---
-    const verified = new Map(); // id → { live?, bgg?, error? }
-    const gfActive = new Map();
-    let gfUpcoming = [];
-    if (!flags.offline) {
-      try {
-        for (const p of await gamefoundList('Active')) gfActive.set(p.projectUrlName, p);
-      } catch (e) {
-        console.log(`  · Gamefound actifs : ${e.message}`);
-      }
-      try {
-        gfUpcoming = await gamefoundList('Upcoming');
-      } catch (e) {
-        console.log(`  · Gamefound à venir : ${e.message}`);
-      }
-      for (const c of list) {
-        const ref = parseCampaignUrl(c.url);
-        const v = {};
-        try {
-          if (ref?.platform === 'gamefound') {
-            const p = gfActive.get(ref.slug) ?? (await gamefoundProject(ref.slug));
-            if (p) v.live = liveFromGamefound(p, now);
-            else {
-              const up = gfUpcoming.find((x) => x.projectUrlName === ref.slug);
-              if (up) v.live = liveFromGamefoundUpcoming(up);
-            }
-          } else if (ref?.platform === 'kickstarter') {
-            const k = await kickstarterProject(ref.creator, ref.slug, now);
-            if (k) v.live = k;
-          }
-        } catch (e) {
-          v.error = `${ref?.platform} : ${e.message}`;
-        }
-        if (v.live) v.live.checkedAt = new Date(now).toISOString();
-        verified.set(c.id, v);
-      }
-      // --- BGG (versions / langues) ---
-      const token = process.env.BGG_API_TOKEN;
-      const bggIds = [...new Set(list.map((c) => c.bggId).filter(Boolean))];
-      if (token && bggIds.length) {
-        try {
-          const details = new Map();
-          for (let i = 0; i < bggIds.length; i += 20) for (const [k, d] of await bggDetails(bggIds.slice(i, i + 20), token)) details.set(k, d);
-          for (const c of list) if (c.bggId && details.has(c.bggId)) verified.get(c.id).bgg = { ...details.get(c.bggId), checkedAt: new Date(now).toISOString() };
-        } catch (e) {
-          console.log(`  · BGG : ${e.message}`);
-        }
-      } else if (bggIds.length) console.log('  · BGG_API_TOKEN absent : langues BGG non vérifiées');
-    }
-
     let failed = 0;
     for (const raw of list) {
-      const { imagePages: pages = [], ...ed } = raw;
-      const v = verified.get(raw.id) ?? {};
+      const { imagePages = [], ...data } = raw;
       const prev = existing.get(raw.id)?.data();
-      const data = mergeVerified(ed, v);
       const patch = { ...data, updatedAt: FieldValue.serverTimestamp() };
       if (!prev) patch.addedAt = FieldValue.serverTimestamp();
-      if (v.live) patch.live = v.live;
-      if (v.bgg) patch.bgg = v.bgg;
-      patch.liveError = v.error ?? FieldValue.delete();
-      // image : celle de la plateforme d'abord (image officielle de la campagne), sinon les pages fournies
-      const imagePages = [v.live?.imageUrl, ...pages].filter(Boolean);
+      // image : seulement si absente ou si la source demandée a changé (Claude vérifie l'image avant de la proposer)
       if (imagePages.length && (!prev?.image || !imagePages.includes(prev.imageSource))) {
         try {
           const img = await campaignImage(imagePages, (m) => console.log(m));
@@ -720,14 +660,11 @@ const commands = {
           console.log(`  · ${raw.name} : image KO (${e.message})`);
         }
       }
-      // champs retirés du fichier → supprimés en base (sauf champs calculés conservés si la source est muette)
-      const keep = ['addedAt', 'image', 'imageSource', 'live', 'bgg', 'liveError'];
-      if (prev) for (const k of Object.keys(prev)) if (!(k in patch) && !keep.includes(k)) patch[k] = FieldValue.delete();
+      // champs retirés du fichier → supprimés en base
+      if (prev) for (const k of Object.keys(prev)) if (!(k in patch) && !['addedAt', 'image', 'imageSource'].includes(k)) patch[k] = FieldValue.delete();
       try {
         await col.doc(raw.id).set(patch, { merge: true });
-        const src = v.live ? `✓ ${v.live.source}` : v.error ? `⚠ ${v.error}` : 'non vérifié';
-        const bggInfo = v.bgg ? ` · BGG${v.bgg.frenchVersions?.length ? ' (VF référencée)' : ''}` : '';
-        console.log(`✓ ${raw.name} (${data.status}${data.endsAt ? `, fin ${data.endsAt.slice(0, 16)}` : ''}) — ${src}${bggInfo}`);
+        console.log(`✓ ${raw.name} (${raw.status}${raw.endsAt ? `, fin ${raw.endsAt}` : ''})${raw.verified ? ` — vérifié ${raw.verified.at}` : ''}`);
       } catch (e) {
         failed++;
         console.error(`✗ ${raw.name} : ${e.message}`);
@@ -738,35 +675,17 @@ const commands = {
       await d.ref.delete();
       console.log(`− ${d.data().name ?? id} (retiré)`);
     }
-
-    // --- radar : campagnes Gamefound non suivies dont la description évoque les jeux de référence ---
-    const known = new Set(list.map((c) => parseCampaignUrl(c.url)?.slug).filter(Boolean));
-    const radar = [
-      ...[...gfActive.values()].map((p) => ({ p, l: liveFromGamefound(p, now) })),
-      ...gfUpcoming.map((p) => ({ p, l: liveFromGamefoundUpcoming(p) })),
-    ]
-      .filter(({ p }) => !known.has(p.projectUrlName))
-      .map(({ p, l }) => ({ ...l, url: p.projectHomeUrl, creator: p.creatorName, tags: radarMatch(p.projectName, p.shortDescription) }))
-      .filter((r) => (r.followers ?? 0) >= 200 && (r.tags.length >= 2 || (r.tags.length === 1 && (r.followers ?? 0) >= 3000)))
-      .sort((a, b) => b.tags.length - a.tags.length || (b.followers ?? 0) - (a.followers ?? 0))
-      .slice(0, 15);
-    if (radar.length) console.log(`Radar : ${radar.map((r) => `${r.title} [${r.tags.join(', ')}]`).join(' ; ')}`);
-
-    const statusOf = (c) => mergeVerified(c, verified.get(c.id) ?? {}).status;
-    const live = list.filter((c) => {
-      const s = statusOf(c);
-      const end = mergeVerified(c, verified.get(c.id) ?? {}).endsAt;
-      return s === 'live' && (!end || new Date(/^\d{4}-\d{2}-\d{2}$/.test(end) ? `${end}T23:59:59` : end).getTime() >= now);
-    }).length;
+    const endOf = (e) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(e) ? `${e}T23:59:59` : e).getTime();
+    const live = list.filter((c) => c.status === 'live' && (!c.endsAt || endOf(c.endsAt) >= now)).length;
     await col.doc(CF_META_ID).set({
       scannedAt: feed.scannedAt ? Timestamp.fromDate(new Date(feed.scannedAt)) : FieldValue.serverTimestamp(),
-      refreshedAt: flags.offline ? FieldValue.delete() : FieldValue.serverTimestamp(),
       criteria: feed.criteria ?? [],
       platforms: feed.platforms ?? [],
       note: feed.note ?? FieldValue.delete(),
       live,
       count: list.length,
-      radar: flags.offline ? FieldValue.delete() : radar,
+      refreshedAt: FieldValue.delete(),
+      radar: FieldValue.delete(),
     }, { merge: true });
     console.log(`${list.length} campagne(s), dont ${live} en cours.`);
     if (failed) process.exit(1);

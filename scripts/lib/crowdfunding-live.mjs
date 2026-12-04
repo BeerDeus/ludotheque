@@ -197,6 +197,7 @@ export async function bggDetails(ids, token) {
         clean({
           bggId: Number(it.id),
           name: d.name,
+          imageUrl: d.image,
           playersMin: d.minPlayers,
           playersMax: d.maxPlayers,
           durationMin: d.playingTime,
@@ -228,10 +229,19 @@ const WANT = [
   [/explor/i, 'exploration'],
 ];
 const AVOID = /\bstl\b|3d[- ]?print|miniatures? (pack|line)|terrain|sleeve|playmat|insert|organi[sz]er|dice (tray|set)|\brpg\b|\b5e\b|ttrpg|role-?playing|novel|comic|wargame|party game|trivia/i;
+// Thèmes : médiéval / fantasy en priorité, pirates à la limite ; pas d'époque actuelle ni de futuriste (préférence utilisateur)
+const THEME_OFF = /sci-?fi|science fiction|space|galax|star(ship|s)?\b|cyber|futur|\bmechs?\b|robot|alien|android|dystop|post-apocalyp|modern|contemporary|present[- ]day|city of today|zombie|spy|corporate|hacker|net-?crawl/i;
+const THEME_ON = [
+  [/medieval|middle ages|knight|castle|kingdom|feudal|crusade|viking/i, 'médiéval/fantasy'],
+  [/fantasy|dragon|wizard|mage|sorcer|elf|elves|dwarf|orc|goblin|undead|necromanc|dungeon|sword/i, 'médiéval/fantasy'],
+  [/pirate|buccaneer|corsair|high seas/i, 'pirates'],
+];
 
-/** Mots-clés de jeux de référence trouvés (vide = pas pertinent) */
+/** Mots-clés trouvés (vide = pas pertinent ou thème écarté) */
 export function radarMatch(name = '', blurb = '') {
   const t = `${name} ${blurb}`;
-  if (AVOID.test(t)) return [];
-  return WANT.filter(([re]) => re.test(t)).map(([, k]) => k);
+  if (AVOID.test(t) || THEME_OFF.test(t)) return [];
+  const tags = WANT.filter(([re]) => re.test(t)).map(([, k]) => k);
+  if (!tags.length) return [];
+  return [...new Set([...THEME_ON.filter(([re]) => re.test(t)).map(([, k]) => k), ...tags])];
 }
