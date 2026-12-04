@@ -6,12 +6,12 @@
     "Gloomhaven"
   ],
   "platforms": [
+    "Gamefound (API)",
     "Kickstarter",
-    "Gamefound",
     "BackerKit",
     "Ulule"
   ],
-  "note": "Dates, contributeurs, montants et images vérifiés automatiquement (API Gamefound, Kickstarter, BGG) toutes les 6 h. Résumés, pledges et exclusivités : veille Claude, à confirmer sur la campagne.",
+  "note": "Thèmes : médiéval/fantasy en priorité, pirates à la limite ; ni époque actuelle ni futuriste. Chiffres vérifiés par Claude via les API Gamefound, Kickstarter et BGG à la date indiquée sur chaque fiche.",
   "campaigns": [
     {
       "id": "scoundrels",
@@ -20,8 +20,8 @@
       "platform": "gamefound",
       "url": "https://gamefound.com/en/projects/awaken-realms/scoundrels",
       "status": "live",
-      "startsAt": "2026-12-01",
-      "endsAt": "2026-12-22",
+      "startsAt": "2026-12-01T17:00:00Z",
+      "endsAt": "2026-12-22T19:00:00Z",
       "summary": "Dungeon crawler **coopératif d'infiltration** dans l'univers de *Lands of Evershade* : on incarne une bande de voleurs, pas des héros. Le cœur du jeu, ce sont les rondes des gardes, les lignes de vue et la suspicion qui monte, plutôt que la force brute (système hérité du *S.T.A.L.K.E.R.* de Paweł Samborski). Campagne scénarisée de plus de 30 h (« Grand Heists ») + missions indépendantes (« Commissions »).",
       "why": "Le format **campagne + dungeon crawler coop** de *Gloomhaven*, avec une vraie couche narrative entre les casses. La tension « ne pas se faire repérer » change des combats frontaux.",
       "similarTo": [
@@ -53,16 +53,14 @@
         }
       ],
       "delivery": "mars 2028",
-      "funded": 2430,
-      "backers": 4413,
-      "raised": "≈ 1,2 M€",
+      "funded": 2441,
+      "backers": 4432,
+      "raised": "1 220 326 €",
       "french": "yes",
-      "frenchNote": "Awaken Realms annonce le jeu en anglais, espagnol, allemand, polonais et français ; la langue se choisit dans le pledge (à confirmer dans le pledge manager).",
+      "frenchNote": "Awaken Realms annonce le jeu en anglais, espagnol, allemand, polonais et français (langue au choix dans le pledge). BGG ne liste encore qu'une version anglaise : normal avant production.",
       "exclusives": "- Gros all-in « **Mayhem in Firstlight** » (tout le contenu du jour 1 + extras) : chez Awaken Realms, une partie des stretch goals et extensions reste souvent réservée à la campagne → **à vérifier** avant de se contenter d'une future version boutique.\n- Stretch goal déjà débloqué : Grand Heist supplémentaire « Stuck in the Past ».",
       "imagePages": [
-        "https://gamefound.com/en/projects/awaken-realms/scoundrels",
-        "https://boardgamegeek.com/boardgame/465820/scoundrels",
-        "https://www.backseatgamer.com/news/awaken-realms-scoundrels-is-a-co-op-stealth-heist-crawler"
+        "https://imgcdn.gamefound.com/projectimage/projects/8527/9c8e8e69-167a-49a5-9dae-79f11c34a9a0.jpg"
       ],
       "sources": [
         "https://gamefound.com/en/projects/awaken-realms/scoundrels",
@@ -71,64 +69,64 @@
         "https://boardgamesorted.co.uk/crowdfunding/",
         "https://playednow.com/crowdfunding?sort=ending&lang=en"
       ],
-      "bggId": 465820
+      "bggId": 465820,
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "dates, contributeurs, montant (API publique Gamefound)",
+          "joueurs, langues (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "contenu exact des pledges et exclusivités (page Gamefound illisible en automatique)"
+        ]
+      }
     },
     {
-      "id": "dust-in-the-wind",
-      "name": "Dust in the Wind",
-      "publisher": "PHALANX",
+      "id": "dice-quest",
+      "name": "Dice Quest : The Tower of the Elephant + The Dunwich Horror",
+      "publisher": "Juegorama",
       "platform": "gamefound",
-      "url": "https://gamefound.com/en/projects/phalanx/dust-in-the-wind",
+      "url": "https://gamefound.com/en/projects/juegorama/dice-quest",
       "status": "live",
-      "startsAt": "2026-11-17",
-      "endsAt": "2026-12-10",
-      "summary": "Aventure **narrative coopérative** dans l'Ouest américain des années 1870 : des vagabonds enchaînent contrats, chasses à la prime et attaques de diligence, avec un ennemi revanchard à leurs trousses. Le jeu **garde la mémoire de vos choix** : l'or amassé fait monter la menace, la réputation attire les ennuis. Duels rapides, l'essentiel du poids est dans les dilemmes moraux. Campagne en plusieurs sessions.",
-      "why": "Le plus proche de **Destinies** dans la sélection : exploration, choix qui ont des conséquences, récit qui évolue sur plusieurs parties — mais en coop.",
+      "startsAt": "2026-11-24T17:00:00Z",
+      "endsAt": "2026-12-11T20:00:00Z",
+      "summary": "Deux petites boîtes d'**aventure cartes + dés** sur le même moteur : escalader la tour de l'Éléphant (Conan, R. E. Howard) pour voler la gemme d'un sorcier, ou affronter l'horreur de Dunwich (Lovecraft). Pièges, créatures, alliés et équipement à ramasser en chemin. Rapide et rejouable.",
+      "why": "Pas un gros jeu de campagne, mais un **filler d'aventure solo/coop** avec VF, pour les soirs sans temps pour Gloomhaven.",
       "similarTo": [
         "Destinies"
       ],
-      "fit": 3,
+      "fit": 1,
       "playersMin": 1,
-      "playersMax": 4,
-      "ageMin": 14,
+      "playersMax": 3,
+      "durationMin": 45,
+      "ageMin": 12,
       "mode": "coop",
-      "pledges": [
-        {
-          "name": "Base Pledge",
-          "price": 89,
-          "currency": "EUR",
-          "note": "jeu de base, hors port"
-        },
-        {
-          "name": "Gameplay Bundle",
-          "price": 139,
-          "currency": "EUR"
-        },
-        {
-          "name": "All-in",
-          "price": 329,
-          "currency": "EUR"
-        }
-      ],
-      "delivery": "novembre 2028",
-      "funded": 682,
-      "raised": "≈ 184 k€ (27/11)",
-      "backers": 926,
-      "french": "unknown",
-      "frenchNote": "Fiche éditeur : anglais et polonais. PHALANX annonce des éditions FR/DE de ses jeux pour 2027, sans confirmer celui-ci.",
-      "exclusives": "Contenu de l'**All-in** (329 €) probablement en partie réservé à la campagne — à vérifier sur la page.",
+      "backers": 908,
+      "raised": "63 466 €",
+      "french": "yes",
+      "frenchNote": "Les deux jeux sont annoncés en anglais, allemand, français, italien et espagnol.",
       "imagePages": [
-        "https://gamefound.com/en/projects/phalanx/dust-in-the-wind",
-        "https://phalanx.co.uk/games/dust-in-the-wind/",
-        "https://boardgamegeek.com/boardgame/473249/dust-in-the-wind"
+        "https://imgcdn.gamefound.com/projectimage/projects/6570/f6ba852c-4d8e-476e-bbcc-03ba1970819c.png"
       ],
       "sources": [
-        "https://gamefound.com/en/projects/phalanx/dust-in-the-wind",
-        "https://phalanx.co.uk/games/dust-in-the-wind/",
-        "https://boardgamegeek.com/boardgame/473249/dust-in-the-wind",
-        "https://boardgamesorted.co.uk/crowdfunding/"
+        "https://boardgamesorted.co.uk/crowdfunding/",
+        "https://playednow.com/crowdfunding?sort=ending&lang=en"
       ],
-      "bggId": 473249
+      "funded": 2116,
+      "bggId": 456572,
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "dates, contributeurs, montant (API publique Gamefound)",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "langues (annonce relayée par agrégateur, pas encore sur BGG)"
+        ]
+      }
     },
     {
       "id": "heroes-of-the-sanctum-s3",
@@ -138,8 +136,8 @@
       "url": "https://www.kickstarter.com/projects/firetapgames/heroes-of-the-sanctum-echoes-of-the-firstborne-2026",
       "status": "live",
       "startsAt": "2026-11-16",
-      "endsAt": "2026-12-08",
-      "summary": "Saison 3 d'un **jeu d'aventure en cartes solo/coop** dark fantasy : on compose une équipe de héros pour affronter les créatures de la Faille, quête après quête, avec un système déterministe (peu de hasard). La campagne propose aussi la boîte de base, donc on peut commencer de zéro.",
+      "endsAt": "2026-12-08T13:00:19-05:00",
+      "summary": "Saison 3 d'un **jeu d'aventure en cartes solo** dark fantasy : on compose une équipe de héros pour affronter les créatures de la Faille, quête après quête, avec un système déterministe (peu de hasard). La campagne propose aussi la boîte de base, donc on peut commencer de zéro.",
       "why": "Format compact et campagne de quêtes avec gestion de cartes déterministe : un pont entre la **tactique d'Aeon's End** et la **progression de Gloomhaven**.",
       "similarTo": [
         "Aeon's End",
@@ -170,88 +168,101 @@
       ],
       "shipping": "≈ 8 £ pour le jeu de base (pledge manager)",
       "delivery": "août 2027",
-      "funded": 395,
+      "funded": 397,
       "french": "unknown",
-      "frenchNote": "Aucune VF trouvée pour la gamme (petit studio londonien) : probablement VO uniquement.",
+      "frenchNote": "BGG : anglais uniquement, aucune version française. Petit studio londonien : VO probable.",
       "exclusives": "Le pack « Saisons 1 à 3 » réunit toute la gamme. Petit éditeur qui vend surtout en direct : la présence en boutique (a fortiori en France) n'est pas garantie.",
       "imagePages": [
-        "https://www.kickstarter.com/projects/firetapgames/heroes-of-the-sanctum-echoes-of-the-firstborne-2026"
+        "https://i.kickstarter.com/assets/055/928/515/729d9879a41ad2b73f292c720439d044_original.jpg?anim=false&fit=cover&gravity=auto&height=198&origin=ugc&q=92&v=1794941384&width=352&sig=AMxBD3pMXsQ15zuRAi%2BrJeBGS711gXpnQNIOdgXp7Dg%3D"
       ],
       "sources": [
         "https://www.kickstarter.com/projects/firetapgames/heroes-of-the-sanctum-echoes-of-the-firstborne-2026",
         "https://kicktraq.com/projects/firetapgames/heroes-of-the-sanctum-echoes-of-the-firstborne-2026/",
         "https://boardgamesorted.co.uk/crowdfunding/"
-      ]
-    },
-    {
-      "id": "dice-quest",
-      "name": "Dice Quest : The Tower of the Elephant + The Dunwich Horror",
-      "publisher": "Juegorama",
-      "platform": "gamefound",
-      "url": "https://gamefound.com/en/projects/juegorama/dice-quest",
-      "status": "live",
-      "startsAt": "2026-11-24",
-      "endsAt": "2026-12-11",
-      "summary": "Deux petites boîtes d'**aventure cartes + dés** sur le même moteur : escalader la tour de l'Éléphant (Conan, R. E. Howard) pour voler la gemme d'un sorcier, ou affronter l'horreur de Dunwich (Lovecraft). Pièges, créatures, alliés et équipement à ramasser en chemin. Rapide et rejouable.",
-      "why": "Pas un gros jeu de campagne, mais un **filler d'aventure solo/coop** avec VF, pour les soirs sans temps pour Gloomhaven.",
-      "similarTo": [
-        "Destinies"
       ],
-      "fit": 1,
-      "playersMin": 1,
-      "playersMax": 3,
-      "durationMin": 45,
-      "ageMin": 12,
-      "mode": "coop",
-      "backers": 710,
-      "raised": "≈ 48 k€ (27/11)",
-      "french": "yes",
-      "frenchNote": "Les deux jeux sont annoncés en anglais, allemand, français, italien et espagnol.",
-      "imagePages": [
-        "https://gamefound.com/en/projects/juegorama/dice-quest"
-      ],
-      "sources": [
-        "https://boardgamesorted.co.uk/crowdfunding/",
-        "https://playednow.com/crowdfunding?sort=ending&lang=en"
-      ]
-    },
-    {
-      "id": "storyfold-buried-truths",
-      "name": "Storyfold : Buried Truths",
-      "publisher": "Open Owl Studios",
-      "platform": "kickstarter",
-      "url": "https://www.kickstarter.com/projects/openowlstudios/storyfold-buried-truths",
-      "status": "live",
-      "startsAt": "2026-11-24",
-      "endsAt": "2026-12-18",
-      "summary": "**Enquête solo en campagne** : boucler la dernière affaire de votre père, dans une ville natale qui préfère garder ses secrets enterrés. Système « Storyfold », développé avec Chris Rowlands et Tempest Workshop.",
-      "why": "Pour le côté **récit à embranchements et investigation** de Destinies, en solo.",
-      "similarTo": [
-        "Destinies"
-      ],
-      "fit": 1,
-      "playersMin": 1,
+      "backers": 324,
+      "raised": "29 446 £",
+      "bggId": 392452,
       "playersMax": 1,
-      "mode": "solo",
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "fin, contributeurs, montant (Kickstarter (stats + widget officiel))",
+          "1 joueur, poids 2,5, note 8,1 (113 votes), anglais seul (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "prix des pledges (relevés par agrégateur)"
+        ]
+      }
+    },
+    {
+      "id": "dust-in-the-wind",
+      "name": "Dust in the Wind",
+      "publisher": "PHALANX",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/en/projects/phalanx/dust-in-the-wind",
+      "status": "live",
+      "startsAt": "2026-11-17T16:30:00Z",
+      "endsAt": "2026-12-10T20:30:00Z",
+      "summary": "Aventure **narrative coopérative** dans l'Ouest américain des années 1870 : des vagabonds enchaînent contrats, chasses à la prime et attaques de diligence, avec un ennemi revanchard à leurs trousses. Le jeu **garde la mémoire de vos choix** : l'or amassé fait monter la menace, la réputation attire les ennuis. Duels rapides, l'essentiel du poids est dans les dilemmes moraux. Campagne en plusieurs sessions.",
+      "why": "Le plus proche de **Destinies** dans l'esprit (choix, conséquences, campagne), mais **hors de tes thèmes** : Far West des années 1870. Gardé pour info, à masquer si ça ne te parle pas.",
+      "similarTo": [
+        "Destinies"
+      ],
+      "fit": 1,
+      "playersMax": 6,
+      "ageMin": 14,
+      "mode": "coop",
       "pledges": [
         {
-          "name": "Jeu de base",
-          "price": 39,
-          "currency": "USD",
-          "note": "prix annoncé avant lancement en USD ; la campagne est en dollars canadiens (CA$)"
+          "name": "Base Pledge",
+          "price": 89,
+          "currency": "EUR",
+          "note": "jeu de base, hors port"
+        },
+        {
+          "name": "Gameplay Bundle",
+          "price": 139,
+          "currency": "EUR"
+        },
+        {
+          "name": "All-in",
+          "price": 329,
+          "currency": "EUR"
         }
       ],
-      "backers": 1525,
-      "funded": 1047,
+      "delivery": "novembre 2028",
+      "funded": 684,
+      "raised": "205 162 €",
+      "backers": 1028,
       "french": "unknown",
-      "frenchNote": "Aucune mention de VF ; jeu très textuel, donc VO probable.",
+      "frenchNote": "Fiche éditeur : anglais et polonais. PHALANX annonce des éditions FR/DE de ses jeux pour 2027, sans confirmer celui-ci.",
+      "exclusives": "Contenu de l'**All-in** (329 €) probablement en partie réservé à la campagne — à vérifier sur la page.",
       "imagePages": [
-        "https://www.kickstarter.com/projects/openowlstudios/storyfold-buried-truths"
+        "https://phalanx.co.uk/games/dust-in-the-wind/",
+        "https://cf.geekdo-images.com/OtN9Z6o1yGPP7sE2fPmmnw__original/img/SgCadI4TCHjINb-DN-v-WKZO2Hg=/0x0/filters:format(jpeg)/pic9665600.jpg"
       ],
       "sources": [
-        "https://boardgamesorted.co.uk/crowdfunding/",
-        "https://playednow.com/crowdfunding?sort=ending&lang=en"
-      ]
+        "https://gamefound.com/en/projects/phalanx/dust-in-the-wind",
+        "https://phalanx.co.uk/games/dust-in-the-wind/",
+        "https://boardgamegeek.com/boardgame/473249/dust-in-the-wind",
+        "https://boardgamesorted.co.uk/crowdfunding/"
+      ],
+      "bggId": 473249,
+      "theme": "western",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "dates, contributeurs, montant (API publique Gamefound)",
+          "joueurs 1–6, langues : anglais seul (API BGG (versions/langues))"
+        ],
+        "unverified": [
+          "pledges (relevés par agrégateur)"
+        ]
+      },
+      "playersMin": 1
     },
     {
       "id": "accidental-heroes",
@@ -290,14 +301,13 @@
       ],
       "shipping": "≈ 9 € pour le Basic, TVA et port au pledge manager",
       "delivery": "décembre 2027",
-      "backers": 1111,
-      "raised": "≈ 103 k£",
+      "backers": 1327,
+      "raised": "143 310 €",
       "french": "no",
       "frenchNote": "Campagne en anglais uniquement (composants EN, appli traduite dans certaines langues). Lucky Duck se dit ouvert à des partenaires pour d'autres versions : rien d'annoncé en VF pour l'instant.",
       "exclusives": "**Exactement le cas Destinies** : les extensions *Dragon Farmers* et *Monster Hunters* ne sont pour l'instant proposées que dans les pledges de campagne. Si le jeu te tente, viser *The Full Story* plutôt que d'espérer les trouver en boutique.",
       "imagePages": [
-        "https://www.kickstarter.com/projects/lucky-duck-games/accidental-heroes-0",
-        "https://geekdad.com/2026/10/kickstarter-tabletop-alert-accidental-heroes/"
+        "https://i.kickstarter.com/assets/055/774/711/0172795dc6c353741a5868743a4a626b_original.jpg?anim=false&fit=cover&gravity=auto&height=873&origin=ugc&q=92&v=1793797407&width=1552&sig=QN%2BNq7pGvoXC4WIFR3vtgBK0oi4xFn9M9YMxKgykxkA%3D"
       ],
       "sources": [
         "https://www.kickstarter.com/projects/lucky-duck-games/accidental-heroes-0",
@@ -305,7 +315,25 @@
         "https://planszowenewsy.pl/2026/11/accidental-heroes-trwa-kampania-nowej-gry-studyjnej-od-lucky-duck-games/34221/",
         "https://www.boardgame.fr/2026/08/09/accidental-heroes-quand-les-mauvaises-decisions-font-les-heros/",
         "https://boardgamesorted.co.uk/crowdfunding/"
-      ]
+      ],
+      "bggId": 474322,
+      "playersMin": 1,
+      "playersMax": 4,
+      "durationMin": 90,
+      "ageMin": 12,
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "campagne réussie, 1 327 contributeurs, 143 310 levés (Kickstarter (stats + widget officiel))",
+          "1–4 j, 90 min, 12+, anglais seul (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "devise du montant (déduite des pledges en €)",
+          "ouverture du late pledge (annoncée, non lisible en automatique)"
+        ]
+      }
     },
     {
       "id": "heroes-of-gravehold",
@@ -314,7 +342,7 @@
       "platform": "gamefound",
       "url": "https://gamefound.com/en/projects/indie-boards-and-cards/heroes-of-gravehold",
       "status": "late",
-      "endsAt": "2026-11-24",
+      "endsAt": "2026-11-25T00:39:38Z",
       "summary": "**Dungeon crawler / boss battler coopératif dans l'univers d'Aeon's End** : on incarne les mages de la Brèche, on descend de la surface vers l'ancienne Gravehold à travers pièges et trésors, en affrontant les sbires des Sans-Nom jusqu'à la Némésis. Présenté comme une campagne d'aventure.",
       "why": "**Le croisement parfait de deux de tes coups de cœur** : l'univers, les mages et les Némésis d'*Aeon's End* dans un format campagne/dungeon crawler à la *Gloomhaven*. Campagne close, précommandes encore possibles via Gamefound.",
       "similarTo": [
@@ -328,14 +356,13 @@
       "ageMin": 13,
       "mode": "coop",
       "delivery": "août 2027",
-      "backers": 1346,
-      "raised": "≈ 119 k$",
+      "backers": 1436,
+      "raised": "127 022 $",
       "french": "unknown",
       "frenchNote": "Pas de VF annoncée. Aeon's End est localisé en France (Matagot, puis Kolossal Games pour les extensions récentes) : une VF boutique est plausible plus tard, sans garantie.",
       "exclusives": "Contenu des pledges non vérifié (page Gamefound illisible ici) : regarder la page « Your pledge » avant que les précommandes ferment.",
       "imagePages": [
-        "https://gamefound.com/en/projects/indie-boards-and-cards/heroes-of-gravehold",
-        "https://boardgamegeek.com/boardgame/478749/heroes-of-gravehold"
+        "https://imgcdn.gamefound.com/projectimage/projects/13133/96e97002-2388-42ff-8c51-4280f995296b.png"
       ],
       "sources": [
         "https://gamefound.com/en/projects/indie-boards-and-cards/heroes-of-gravehold",
@@ -343,7 +370,61 @@
         "https://www.boardgamequest.com/crowdfunding-campaigns-of-the-week-11-23-26/",
         "https://surfinmeeple.fr/kolossal-games/6502-aeon-s-end-retour-a-gravehold-fr-3760372231002.html"
       ],
-      "bggId": 478749
+      "bggId": 478749,
+      "startsAt": "2026-10-29T17:00:00Z",
+      "funded": 1270,
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "dates, contributeurs, montant (API publique Gamefound)",
+          "1–4 j, 90 min, 13+, anglais seul (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "précommandes ouvertes (la phase late pledge n'est pas exposée par l'API)"
+        ]
+      }
+    },
+    {
+      "id": "depths-of-cadwallon",
+      "name": "Depths of Cadwallon",
+      "publisher": "Monolith Board Games",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/monolith-board-games-sarl/depths-of-cadwallon",
+      "status": "upcoming",
+      "theme": "fantasy",
+      "summary": "**Dungeon crawler narratif coopératif** sous la Cité franche de Cadwallon (univers d'*Aarklash*, ex-Confrontation de Rackham) : on joue des marginaux, mercenaires et chasseurs de trésors qui explorent des ruines oubliées, affrontent des créatures et percent des secrets enfouis. Monolith vise une campagne Gamefound au **4ᵉ trimestre 2027**.",
+      "why": "Le **format Gloomhaven** (exploration de donjon, campagne, histoire) dans une dark fantasy médiévale, par l'éditeur français de *Conan* et *Batman*.",
+      "similarTo": [
+        "Gloomhaven"
+      ],
+      "fit": 3,
+      "playersMin": 2,
+      "playersMax": 5,
+      "mode": "coop",
+      "bggId": 472036,
+      "french": "later",
+      "frenchNote": "BGG référence une **édition anglais/français** chez Monolith (éditeur français).",
+      "imagePages": [
+        "https://imgcdn.gamefound.com/projectimage/projects/11347/d0871a0f-6618-440f-acb2-f710101ea710.jpg"
+      ],
+      "sources": [
+        "https://gamefound.com/fr/projects/monolith-board-games-sarl/depths-of-cadwallon",
+        "https://www.ontabletop.com/news/incarnation-opens-a-new-chapter-for-aarklash-monolith-reveals-its-plans-for-confrontations-world/",
+        "https://forum.cwowd.com/t/depths-of-cadwallon-par-monolith-2026/81071"
+      ],
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement, 7 355 abonnés (API publique Gamefound)",
+          "2–5 j, édition anglais/français Monolith (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "date de campagne (T4 2027 selon la presse)"
+        ]
+      }
     },
     {
       "id": "diablo-unbound",
@@ -368,39 +449,192 @@
       "frenchNote": "Langues non annoncées.",
       "exclusives": "Suivre la page de prélancement puis pledger une version physique donne l'extension **Treasure Goblin** gratuite.",
       "imagePages": [
-        "https://gamefound.com/en/projects/glass-cannon-unplugged/diablo-unbound"
+        "https://imgcdn.gamefound.com/projectimage/projects/13438/3646a529-9b07-46fd-bf59-52325e999b0c.png"
       ],
       "sources": [
         "https://godisageek.com/2026/10/diablo-unbound-board-game-announced/",
         "https://www.wargamer.com/diablo-board-game/announced",
-        "https://boardgamesorted.co.uk/crowdfunding/"
-      ]
+        "https://boardgamesorted.co.uk/crowdfunding/",
+        "https://www.gamenguide.com/articles/109107/20261022/diablo-unbound-brings-dark-fantasy-rpg-tabletop-gaming-four-players.htm"
+      ],
+      "bggId": 405279,
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement publiée, 41 520 abonnés (API publique Gamefound)",
+          "1–4 j, 14+, anglais seul (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "date de lancement (« T1 2027 » selon la presse)"
+        ]
+      }
     },
     {
-      "id": "blade-runner-2099",
-      "name": "Blade Runner 2099 : The Board Game",
-      "publisher": "Lucky Duck Games",
-      "platform": "kickstarter",
-      "url": "https://www.kickstarter.com/projects/lucky-duck-games/blade-runner-2099-the-board-game",
+      "id": "the-thinning-veil",
+      "name": "The Thinning Veil",
+      "publisher": "Triskelion Games",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/triskelion-games/the-thinning-veil",
       "status": "upcoming",
-      "summary": "Jeu d'**enquête coopératif guidé par appli** (narration, gestion des indices) dans l'univers *Blade Runner 2099*, avec une histoire inédite où ce sont les humains qui sont persécutés. Révélé à Essen 2026, campagne Kickstarter attendue en **2027**.",
-      "why": "Lucky Duck + appli narratrice = la recette **Destinies / Chronicles of Crime**, version cyberpunk.",
+      "theme": "medieval",
+      "summary": "**Exploration coopérative et campagne narrative** inspirées de la mythologie celtique et du folklore des îles Britanniques : on voyage entre la Terre des Vivants, la Terre des Morts et « l'Autre Côté de Minuit », dans une histoire qui évolue selon vos décisions, plus de petites aventures en trois actes.",
+      "why": "Campagne à choix et exploration façon **Destinies**, en coop, dans un médiéval-légendaire celtique.",
       "similarTo": [
-        "Destinies"
+        "Destinies",
+        "Gloomhaven"
       ],
       "fit": 2,
+      "playersMin": 1,
+      "playersMax": 4,
+      "ageMin": 14,
       "mode": "coop",
+      "bggId": 368758,
       "french": "unknown",
-      "frenchNote": "Joueurs, durée, prix et VF pas encore annoncés.",
+      "frenchNote": "BGG : anglais uniquement. Petit studio britannique.",
+      "exclusives": "Historique à connaître : deux campagnes Kickstarter **non financées** (2023-2024), puis une édition « Cormac Mac Airt » financée sur Gamefound (347 contributeurs, 2025). Prudence sur la livraison.",
       "imagePages": [
-        "https://www.kickstarter.com/projects/lucky-duck-games/blade-runner-2099-the-board-game",
-        "https://gusandco.net/2026/10/29/blade-runner-2099-jeu-enquete-lucky-duck/"
+        "https://imgcdn.gamefound.com/projectimage/projects/3415/74229743-cd4a-49f0-80ff-ac0f6dce130c.png"
       ],
       "sources": [
-        "https://zatu.com/en-fr/blogs/news/blade-runner-2099-board-game-will-have-a-different-story-to-the-series",
-        "https://gusandco.net/2026/10/29/blade-runner-2099-jeu-enquete-lucky-duck/",
-        "https://boardgamesorted.co.uk/crowdfunding/"
-      ]
+        "https://gamefound.com/en/projects/triskelion-games/the-thinning-veil",
+        "https://www.kicktraq.com/projects/thethinningveil/the-thinning-veil-relaunch/",
+        "https://www.triskeliongames.com/about-the-game"
+      ],
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement, 4 943 abonnés (API publique Gamefound)",
+          "1–4 j, 14+, anglais seul (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "date de lancement"
+        ]
+      }
+    },
+    {
+      "id": "umbral-knights",
+      "name": "Umbral Knights",
+      "publisher": "Borogove Games",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/borogove-games/umbral-knights",
+      "status": "upcoming",
+      "theme": "fantasy",
+      "summary": "**Aventure d'exploration solo/coop** à l'ambiance horrifique : des chevaliers revenus d'entre les morts, liés à leur armure, parcourent forêts maudites et donjons abandonnés pour expier leurs fautes. Peu d'infos publiques pour l'instant.",
+      "why": "Chevaliers, dark fantasy médiévale et exploration coop : à suivre pour voir si la mécanique tient la promesse.",
+      "similarTo": [
+        "Gloomhaven"
+      ],
+      "fit": 2,
+      "playersMin": 1,
+      "playersMax": 4,
+      "durationMin": 180,
+      "ageMin": 14,
+      "mode": "coop",
+      "bggId": 415982,
+      "french": "unknown",
+      "frenchNote": "BGG : anglais uniquement.",
+      "imagePages": [
+        "https://imgcdn.gamefound.com/projectimage/projects/6693/46536c3b-9d37-461e-8b98-7ba21873e0e8.png"
+      ],
+      "sources": [
+        "https://gamefound.com/projects/borogove-games/umbral-knights",
+        "https://boardgamegeek.com/boardgame/415982"
+      ],
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement, 4 660 abonnés (API publique Gamefound)",
+          "1–4 j, 180 min, 14+, anglais seul (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "date de lancement",
+          "mécaniques (description courte)"
+        ]
+      }
+    },
+    {
+      "id": "dungeon-universalis-open-world",
+      "name": "Dungeon Universalis : Open World",
+      "publisher": "Ludic Dragon Games",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/ludic-dragon-games/dungeon-universalis-second-edition",
+      "status": "upcoming",
+      "theme": "fantasy",
+      "summary": "Nouvelle édition « définitive » d'un **énorme dungeon crawler fantasy pensé uniquement pour le solo/coop** (1 à 6) : mise en place plus rapide, règles raccourcies, plus de personnalisation, compatible avec le matériel existant.",
+      "why": "Pour le côté **Gloomhaven poussé à fond** (personnalisation, campagnes, liberté) — mais attention, la 1ʳᵉ édition est très lourde (poids BGG 4,5/5).",
+      "similarTo": [
+        "Gloomhaven"
+      ],
+      "fit": 2,
+      "playersMin": 1,
+      "playersMax": 6,
+      "ageMin": 12,
+      "mode": "coop",
+      "bggId": 261393,
+      "french": "unknown",
+      "frenchNote": "1ʳᵉ édition sur BGG : anglais et espagnol (éditeur espagnol), pas de VF.",
+      "imagePages": [
+        "https://imgcdn.gamefound.com/projectimage/projects/6552/c720998a-0816-40b5-b745-246e52b8189e.jpg"
+      ],
+      "sources": [
+        "https://gamefound.com/projects/ludic-dragon-games/dungeon-universalis-second-edition",
+        "https://boardgamegeek.com/boardgame/261393"
+      ],
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement, 6 400 abonnés (API publique Gamefound)",
+          "1ʳᵉ édition : 1–6 j, poids 4,5, note 8,6 (986 votes), anglais/espagnol (API BGG (versions/langues))",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "date de lancement",
+          "langues de la nouvelle édition"
+        ]
+      }
+    },
+    {
+      "id": "assassins-creed-shadows",
+      "name": "Assassin's Creed Shadows : The Board Game",
+      "publisher": "Maestro Media",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/maestro-media/assassins-creed-shadows",
+      "status": "upcoming",
+      "theme": "medieval",
+      "summary": "**Jeu tactique coopératif d'infiltration** au Japon féodal (1579) : on joue Naoe la shinobi et Yasuke le samouraï, avec des gardes pilotés par un deck d'IA et une alarme qui monte. Environ 20 scénarios de 20-30 min, de 1 à 4 joueurs.",
+      "why": "Même tension « ne pas se faire repérer » que *Scoundrels*, en scénarios courts, dans un médiéval japonais.",
+      "similarTo": [
+        "Gloomhaven"
+      ],
+      "fit": 2,
+      "playersMin": 1,
+      "playersMax": 4,
+      "durationMin": 30,
+      "mode": "coop",
+      "french": "unknown",
+      "frenchNote": "Rien d'annoncé.",
+      "imagePages": [
+        "https://imgcdn.gamefound.com/projectimage/projects/13437/e3e0ce28-c812-4bf4-af5d-78127c4feda0.png"
+      ],
+      "sources": [
+        "https://gamefound.com/projects/maestro-media/assassins-creed-shadows",
+        "https://ixbt.games/en/news/2026/10/21/assassins-creed-shadows-obzavedetsia-nastolnoi-takticeskoi-igroi-s-mexanikoi-stelsa.html"
+      ],
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement, 4 152 abonnés, description officielle (API publique Gamefound)",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "pas encore de fiche BGG",
+          "date de lancement"
+        ]
+      }
     },
     {
       "id": "alls-well-that-ends",
@@ -422,11 +656,64 @@
       "french": "unknown",
       "frenchNote": "Rien d'annoncé (date, pledges, langues).",
       "imagePages": [
-        "https://www.kickstarter.com/projects/1144games/alls-well-that-ends"
+        "https://images.boardgamematcher.com/6Dlut-sXbASML0sYd8FXyQgcqnU=/fit-in/600x700/filters:quality(90)/all%27s-well-that-ends.png",
+        "https://boardgamematcher.com/game/all's-well-that-ends"
       ],
       "sources": [
-        "https://boardgamesorted.co.uk/crowdfunding/"
-      ]
+        "https://boardgamesorted.co.uk/crowdfunding/",
+        "https://boardgamematcher.com/game/all's-well-that-ends"
+      ],
+      "bggId": 398968,
+      "durationMin": 90,
+      "ageMin": 10,
+      "theme": "fantasy",
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "1–4 j, 90 min, 10+, poids 3,5, anglais seul (API BGG (versions/langues))",
+          "image de couverture (vue)"
+        ],
+        "unverified": [
+          "page Kickstarter de prélancement pas encore publique"
+        ]
+      }
+    },
+    {
+      "id": "valhalla-awaits",
+      "name": "Valhalla Awaits",
+      "publisher": "Frontier Games",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/frontier-games/valhalla-waits",
+      "status": "upcoming",
+      "theme": "medieval",
+      "summary": "**Aventure viking sur tuiles** pour 1 à 6 : chaque joueur incarne un guerrier promis à la mort qui doit vaincre hordes de monstres, élites et boss redoutables pour gagner sa place au Valhalla.",
+      "why": "Boss à abattre et progression de héros, dans un thème viking : à surveiller, peu d'infos encore.",
+      "similarTo": [
+        "Aeon's End"
+      ],
+      "fit": 1,
+      "playersMin": 1,
+      "playersMax": 6,
+      "mode": "coop",
+      "french": "unknown",
+      "frenchNote": "Rien d'annoncé ; mode coop/compétitif à confirmer.",
+      "imagePages": [
+        "https://imgcdn.gamefound.com/projectimage/projects/4094/2ec92671-4a12-4ad3-ba30-b82200ac2a25.png"
+      ],
+      "sources": [
+        "https://gamefound.com/projects/frontier-games/valhalla-waits"
+      ],
+      "verified": {
+        "at": "2026-12-04",
+        "checks": [
+          "page de prélancement, 1 954 abonnés, description officielle (API publique Gamefound)",
+          "image officielle (vue)"
+        ],
+        "unverified": [
+          "pas de fiche BGG correspondante (homonyme : un wargame à 2)",
+          "coop ou compétitif"
+        ]
+      }
     }
   ]
 }

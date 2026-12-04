@@ -6,7 +6,7 @@ import type { Game } from './types';
 export function applyFilters(games: Game[], f: Filters): Game[] {
   const q = normalize(f.q);
   const out = games.filter((g) => {
-    if (f.status !== 'all' && g.status !== f.status) return false;
+    if (f.status === 'wants' ? g.status === 'owned' : f.status !== 'all' && g.status !== f.status) return false;
     if (f.pendingOnly && isEnriched(g)) return false;
     if (f.incompleteOnly && !g.missingParts?.trim()) return false;
     if (f.levels?.length) {

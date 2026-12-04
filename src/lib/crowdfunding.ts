@@ -18,51 +18,30 @@ export interface Pledge {
   note?: string;
 }
 
-/** Données mesurées sur la plateforme (CI : API Gamefound, stats/widget Kickstarter) */
-export interface LiveData {
-  source: 'gamefound' | 'kickstarter';
-  state: 'live' | 'upcoming' | 'ended';
-  /** ISO */
-  checkedAt: string;
-  startsAt?: string;
-  endsAt?: string;
-  backers?: number;
-  raised?: number;
-  goal?: number;
-  currency?: string;
-  percent?: number;
-  followers?: number;
-  imageUrl?: string;
+/** Vérifications faites par Claude lors de la veille */
+export interface Verified {
+  /** YYYY-MM-DD */
+  at: string;
+  /** ce qui a été vérifié et où (« dates, contributeurs (API Gamefound) ») */
+  checks: string[];
+  /** ce qui reste à confirmer */
+  unverified?: string[];
 }
 
-/** Données BGG (API XML) */
-export interface BggData {
-  bggId: number;
-  name?: string;
-  complexity?: number;
-  rating?: number;
-  usersRated?: number;
-  languages?: string[];
-  frenchVersions?: { name: string; publisher?: string; year?: number }[];
-  checkedAt?: string;
-}
-
-export interface RadarItem {
-  title: string;
-  url: string;
-  creator?: string;
-  state: 'live' | 'upcoming' | 'ended';
-  startsAt?: string;
-  endsAt?: string;
-  backers?: number;
-  raised?: number;
-  currency?: string;
-  percent?: number;
-  followers?: number;
-  imageUrl?: string;
-  blurb?: string;
-  tags: string[];
-}
+export type Theme = 'medieval' | 'fantasy' | 'pirate' | 'antique' | 'historique' | 'western' | 'horreur' | 'contemporain' | 'futuriste';
+export const THEME_LABEL: Record<Theme, string> = {
+  medieval: 'Médiéval',
+  fantasy: 'Fantasy',
+  pirate: 'Pirates',
+  antique: 'Antiquité',
+  historique: 'Historique',
+  western: 'Western',
+  horreur: 'Horreur',
+  contemporain: 'Contemporain',
+  futuriste: 'Futuriste',
+};
+/** thèmes favoris de l'utilisateur (mis en avant) */
+export const FAVORITE_THEMES: Theme[] = ['medieval', 'fantasy', 'pirate'];
 
 export interface Campaign {
   id: string;
@@ -102,10 +81,8 @@ export interface Campaign {
   exclusives?: string;
   sources?: string[];
   bggId?: number;
-  live?: LiveData;
-  bgg?: BggData;
-  /** dernière erreur de vérification (plateforme injoignable…) */
-  liveError?: string;
+  theme?: Theme;
+  verified?: Verified;
   /** data URL JPEG (CI) */
   image?: string;
   addedAt?: Timestamp | null;
@@ -114,10 +91,6 @@ export interface Campaign {
 
 export interface ScanMeta {
   scannedAt?: Timestamp | null;
-  /** dernier rafraîchissement automatique des données plateformes */
-  refreshedAt?: Timestamp | null;
-  /** campagnes Gamefound repérées automatiquement (mots-clés), non triées par Claude */
-  radar?: RadarItem[];
   /** jeux de référence utilisés pour la recherche */
   criteria?: string[];
   /** plateformes parcourues */
@@ -215,8 +188,6 @@ export function ago(iso?: string | number | Date | null, now = Date.now()) {
   const d = Math.round(h / 24);
   return `il y a ${d} j`;
 }
-
-export const SOURCE_LABEL: Record<LiveData['source'], string> = { gamefound: 'Gamefound', kickstarter: 'Kickstarter' };
 
 export const formatDayFr = (s?: string) => {
   const d = parseDay(s);

@@ -13,12 +13,16 @@ export function useSession() {
   return s;
 }
 
+export type StatusFilter = Status | 'all' | 'wants';
+export const isWants = (s: StatusFilter) => s === 'wants' || s === 'wishlist' || s === 'watch';
+
 export type SortKey = 'name' | 'rating' | 'priority' | 'price' | 'duration' | 'recent' | 'lastPlayed' | 'plays';
 export type ViewMode = 'list' | 'grid';
 
 export interface Filters {
   q: string;
-  status: Status | 'all';
+  /** 'wants' = envies (wishlist + surveillés) */
+  status: StatusFilter;
   tags: string[];
   players: number | null;
   maxDuration: number | null;

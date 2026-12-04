@@ -1,51 +1,79 @@
-import { useGames } from '../lib/context';
-import type { Status } from '../lib/types';
+import { useLocation, useNavigate } from 'react-router';
+import { isWants, useGames, type StatusFilter } from '../lib/context';
+import { loadSeen, useScanMeta } from '../lib/crowdfunding';
 import { cx } from '../lib/ui';
 import Icon, { type IconName } from './Icon';
 
-const TABS: { key: Status | 'all'; label: string; icon: IconName }[] = [
-  { key: 'all', label: 'Tous', icon: 'tower' },
-  { key: 'owned', label: 'Possédés', icon: 'shield' },
-  { key: 'wishlist', label: 'Wishlist', icon: 'potion' },
-  { key: 'watch', label: 'Surveillés', icon: 'spyglass' },
-];
+type TabKey = 'all' | 'owned' | 'wants' | 'crowdfunding';
 
-/** Barre d'onglets du bas (statuts) + bouton d'ajout central */
+const TABS: Record<TabKey, { label: string; icon: IconName }> = {
+  all: { label: 'Tous', icon: 'tower' },
+  owned: { label: 'Possédés', icon: 'shield' },
+  wants: { label: 'Envies', icon: 'potion' },
+  crowdfunding: { label: 'Financements', icon: 'chest' },
+};
+
+/** Barre d'onglets du bas : collection (tous / possédés), envies (wishlist + surveillés), crowdfunding + bouton d'ajout */
 export default function BottomNav({ onAdd, wantedExpansions = 0 }: { onAdd: () => void; wantedExpansions?: number }) {
   const { games, filters, setFilters } = useGames();
-  const count = (s: Status | 'all') => (s === 'all' ? games.length : games.filter((g) => g.status === s).length);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const cf = useScanMeta();
+  const onCrowdfunding = pathname.startsWith('/crowdfunding');
+  const cfFresh = (cf?.scannedAt?.toMillis() ?? 0) > loadSeen();
 
-  const tab = (t: (typeof TABS)[number]) => {
-    const active = filters.status === t.key;
-    const n = count(t.key) + (t.key === 'wishlist' ? wantedExpansions : 0);
+  const isActive = (k: TabKey) =>
+    k === 'crowdfunding' ? onCrowdfunding : !onCrowdfunding && (k === 'wants' ? isWants(filters.status) : filters.status === k);
+
+  const count = (k: TabKey) => {
+    if (k === 'all') return games.length;
+    if (k === 'owned') return games.filter((g) => g.status === 'owned').length;
+    if (k === 'wants') return games.filter((g) => g.status !== 'owned').length + wantedExpansions;
+    return cf?.live ?? 0;
+  };
+
+  const go = (k: TabKey) => {
+    if (k === 'crowdfunding') navigate('/crowdfunding');
+    else {
+      // l'onglet Envies garde le sous-filtre courant (wishlist / surveillés) s'il y en a un
+      const status: StatusFilter = k === 'wants' ? (isWants(filters.status) ? filters.status : 'wants') : k;
+      setFilters({ status });
+      if (onCrowdfunding) navigate('/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const tab = (k: TabKey) => {
+    const active = isActive(k);
+    const n = count(k);
+    const highlight = k === 'crowdfunding' && cfFresh;
     return (
       <button
-        key={t.key}
-        onClick={() => {
-          setFilters({ status: t.key });
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        key={k}
+        onClick={() => go(k)}
         className={cx(
           'relative flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium transition',
           active ? 'text-accent-600 dark:text-accent-400' : 'text-slate-500 dark:text-slate-400',
         )}
         aria-current={active ? 'page' : undefined}
+        aria-label={k === 'crowdfunding' ? `${TABS[k].label}${n ? ` (${n} en cours)` : ''}` : undefined}
       >
         {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-accent-500" />}
         <span className="relative">
-          <Icon name={t.icon} className="size-6" />
+          <Icon name={TABS[k].icon} className="size-6" />
           {n > 0 && (
             <span
               className={cx(
                 'absolute -top-1.5 -right-3 min-w-[1.15rem] rounded-full px-1 text-center text-[10px] leading-[1.15rem] font-semibold',
-                active ? 'bg-accent-500 text-white dark:text-slate-950' : 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                active || highlight ? 'bg-accent-500 text-white dark:text-slate-950' : 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                highlight && !active && 'animate-pulse',
               )}
             >
               {n}
             </span>
           )}
         </span>
-        {t.label}
+        {TABS[k].label}
       </button>
     );
   };
@@ -56,8 +84,8 @@ export default function BottomNav({ onAdd, wantedExpansions = 0 }: { onAdd: () =
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex max-w-3xl items-end px-2">
-        {tab(TABS[0])}
-        {tab(TABS[1])}
+        {tab('all')}
+        {tab('owned')}
         <div className="flex flex-1 justify-center">
           <button
             className="-mt-6 grid size-14 place-items-center rounded-2xl bg-accent-600 text-white shadow-lg ring-4 shadow-accent-900/30 ring-slate-100 transition active:scale-95 dark:bg-accent-500 dark:text-slate-950 dark:ring-slate-950"
@@ -68,8 +96,8 @@ export default function BottomNav({ onAdd, wantedExpansions = 0 }: { onAdd: () =
             <Icon name="plus" className="size-7 -rotate-45" />
           </button>
         </div>
-        {tab(TABS[2])}
-        {tab(TABS[3])}
+        {tab('wants')}
+        {tab('crowdfunding')}
       </div>
     </nav>
   );

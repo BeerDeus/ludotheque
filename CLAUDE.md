@@ -102,7 +102,7 @@ node scripts/games.mjs rules deploy                   # publie firestore.rules (
 node scripts/games.mjs export [--pending]             # liste compacte gzip+base64 (logs CI)
 node scripts/games.mjs apply enrichments [--applied f]  # applique enrichments/<fid>__<gid>.json
 node scripts/games.mjs autofill [ref] [--all] [--force] # API XML BGG (BGG_API_TOKEN) : image, âge, joueurs…
-node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json | crowdfunding list
+node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json | crowdfunding list   # écrit le fichier vérifié
 ```
 
 ### Autofill BGG (automatique)
@@ -179,52 +179,60 @@ Exemple de fichier `update` :
 
 ## Veille crowdfunding (« fais la veille crowdfunding »)
 
-Rubrique **Crowdfunding** de l'app (menu ☰, route `/crowdfunding`) : campagnes Kickstarter / Gamefound / Ulule /
+Onglet **Financements** de la barre du bas (route `/crowdfunding`) : campagnes Kickstarter / Gamefound / Ulule /
 BackerKit… dans l'esprit des jeux coups de cœur de l'utilisateur. Collection Firestore **globale** `crowdfunding/{id}`
 (lecture : tout compte connecté ; écriture : CI uniquement) + doc `crowdfunding/_scan` (date, critères, nb en cours).
+
+**Règle utilisateur : c'est Claude qui vérifie**, pas un script. Les outils ci-dessous ne font que lire les sources ;
+Claude compare, tranche et écrit lui-même les faits dans `crowdfunding/campaigns.json` (avec `verified`). Aucune
+mise à jour automatique/planifiée : le workflow ne fait qu'écrire le fichier dans Firestore.
 
 **Jeux de référence** : *Destinies* (aventure narrative guidée par appli, exploration, choix), *Aeon's End*
 (deckbuilding coop sans mélange, boss), *Gloomhaven* (campagne dungeon crawler, cartes d'action, legacy).
 Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, appli compagnon, legacy.
 Écarter : party games, wargames historiques, euros purs, STL/accessoires, JdR papier, duels.
+**Thèmes (règle utilisateur)** : **médiéval / fantasy en priorité**, pirates à la limite ; **jamais l'époque actuelle**
+(contemporain) ; **pas de futuriste / SF / cyberpunk**. Autres époques (western, 1920…) : `fit: 1` au mieux, signalé dans `why`.
 
-### Données vérifiées (automatique, workflow « Crowdfunding » toutes les 6 h + à chaque push)
+### Outils de vérification (lecture seule)
 
-`crowdfunding apply` complète chaque fiche avec des **faits mesurés** (champ `live`, + `bgg`), qui priment sur la saisie :
-- **Gamefound** : API publique officielle sans auth (`/api/public/projects/getCrowdfundingProject?urlName=`,
-  `getActiveCrowdfundingProjects`, `getUpcomingCrowdfundingProjects`) → dates exactes, contributeurs, fonds, objectif,
-  devise, abonnés, image officielle. Pas de champ « late pledge » : garder `status: "late"` à la main.
-- **Kickstarter** : `/projects/<créateur>/<slug>/stats.json?v=1` (état, contributeurs, montant) + widget d'intégration
-  `/widget/card.html?v=2` (fin, devise, %, image). Prélancement = 404 → fiche non vérifiée (normal).
-- **BGG** (si `bggId` + secret `BGG_API_TOKEN`) : `thing?stats=1&versions=1` → joueurs/durée/âge si absents, poids, note,
-  **langues des versions** : une version `French` référencée fait passer `french: "unknown"` → `"later"`.
-- Statut : `live`/`upcoming`/`ended` déduits de la plateforme (`late` éditorial conservé après la fin).
-- **Radar** (`_scan.radar`) : campagnes Gamefound actives/à venir non suivies dont la description contient des
-  mots-clés des jeux de référence (`radarMatch`) → section « Radar Gamefound » de l'app, à trier lors de la veille.
-- Tout est testable en local sans Firestore : `node scripts/lib/crowdfunding.test.mjs` ; les API Gamefound et
-  Kickstarter répondent aussi en curl depuis une session cloud (utile pendant la veille pour vérifier dates/prix).
+- `node scripts/crowdfunding-check.mjs` : compare chaque fiche du fichier aux plateformes et liste les écarts (`≠`)
+  - **Gamefound** : API publique officielle sans auth (`/api/public/projects/getCrowdfundingProject?urlName=`,
+    `getActiveCrowdfundingProjects`, `getUpcomingCrowdfundingProjects`) → dates exactes, contributeurs, fonds, objectif,
+    devise, abonnés, image officielle (`imgcdn.gamefound.com`). Pas de phase « late pledge » exposée.
+  - **Kickstarter** : `/projects/<créateur>/<slug>/stats.json?v=1` (état, contributeurs, montant) + widget d'intégration
+    `/widget/card.html?v=2` (fin, devise, %, image). Prélancement = 404 (normal).
+- `--radar` : campagnes Gamefound actives / à venir dont la description évoque les jeux de référence, thèmes écartés
+  filtrés (`radarMatch`) — **piste à étudier, jamais à publier sans vérification**.
+- `--url <url>` : une campagne quelconque. `--json` : sortie brute.
+- **BGG** (token seulement en CI) : workflow « Crowdfunding », `mode=check`, `bgg_names` (`A|B|C` → candidats bggId) puis
+  `bgg_ids` (`1,2` → joueurs, durée, âge, poids, note, **versions et langues** → VF). Lire les logs du run
+  (`gh api repos/<repo>/actions/jobs/<id>/logs`). Déclenchement : `gh api -X POST …/actions/workflows/crowdfunding.yml/dispatches
+  -f ref=<branche> -f "inputs[mode]=check" -f "inputs[bgg_names]=…"`.
+- **Images** : prendre l'image officielle de la plateforme (URL directe dans `imagePages`) et **la regarder**
+  (planche contact via sharp) avant de la retenir ; refuser les visuels qui montrent un autre jeu.
 
 ### Procédure
 
-1. Lire `crowdfunding/campaigns.json` (veille précédente) : mettre à jour les campagnes existantes (`id` stable).
-2. Chercher les campagnes **en cours**, **à venir** (pages prélancement) et **late pledge** récents :
-   - **radar** de l'app (`_scan.radar`) et `curl https://gamefound.com/api/public/projects/getActiveCrowdfundingProjects` ;
-   - agrégateurs : `https://playednow.com/crowdfunding?sort=ending&lang=en` (curl OK), `https://boardgamesorted.co.uk/crowdfunding/`
-     (curl OK, liste « Live now » / « Coming soon » avec pledges), Board Game Quest « Crowdfunding Campaigns of the Week » ;
-   - FR : Ulule (catégorie jeux), `gameontabletop.com` (campagnes VF), forum cwowd ;
-   - éditeurs à surveiller : Lucky Duck Games (Destinies), Indie Boards & Cards (Aeon's End), Cephalofair (Gloomhaven),
-     Awaken Realms, Glass Cannon Unplugged, Chip Theory Games, Mythic Games, Lynnvander, Ludus Magnus…
-   - pages Gamefound (rendu JS) / Kickstarter / BGG : illisibles en curl et via `web-fetch` → croiser agrégateurs + WebSearch.
-3. Renseigner **`bggId`** dès qu'une fiche BGG existe (langues/versions vérifiées automatiquement ensuite).
-   **VF** (`french`) : `yes` = VF proposée dans la campagne ; `later` = VF annoncée (éditeur FR partenaire, Game On Tabletop,
-   localisation retail) ; `unknown` ; `no` = VO uniquement confirmé. Toujours détailler dans `frenchNote` (qui, quand, source).
+1. Lire `crowdfunding/campaigns.json` (veille précédente) ; `node scripts/crowdfunding-check.mjs` pour les écarts.
+2. Chercher les campagnes **en cours**, **à venir** et **late pledge** récents :
+   - `node scripts/crowdfunding-check.mjs --radar` (Gamefound complet) ;
+   - Kickstarter (pas d'API de liste) : `https://playednow.com/crowdfunding?sort=ending&lang=en&platform=kickstarter`
+     (curl OK), `https://boardgamesorted.co.uk/crowdfunding/` (curl OK, « Live now » / « Coming soon ») ;
+   - FR : Ulule (catégorie jeux), `gameontabletop.com`, forum cwowd ;
+   - éditeurs à surveiller : Lucky Duck Games, Indie Boards & Cards, Cephalofair, Awaken Realms, Monolith,
+     Glass Cannon Unplugged, Chip Theory Games, Mythic Games, Lynnvander, Ludus Magnus…
+   - pages Gamefound (rendu JS) / Kickstarter / BGG : illisibles en curl → API ci-dessus + WebSearch.
+3. Pour chaque campagne retenue : vérifier dates / chiffres (API), `bggId` + langues (workflow check), VF.
+   **VF** (`french`) : `yes` = VF dans la campagne ; `later` = VF annoncée (éditeur FR, version FR sur BGG…) ;
+   `unknown` ; `no` = VO uniquement confirmé. Détailler dans `frenchNote` (qui, quand, source).
 4. **Exclusivités** (`exclusives`) : ce qui ne sera **pas** en boutique (extensions KS-only, all-in, stretch goals) —
-   c'est le point clé pour l'utilisateur (trauma Destinies : extensions introuvables après la campagne).
-5. Écrire `crowdfunding/campaigns.json` (snapshot complet : une campagne absente du fichier est supprimée de Firestore).
-   Garder les campagnes terminées ~1 mois (`status: "ended"` ou `"late"` si late pledge ouvert), puis les retirer.
-6. Valider en local : `node scripts/lib/crowdfunding.test.mjs` (vérifie aussi `crowdfunding/campaigns.json`).
-7. Commit + push → workflow « Crowdfunding » (`crowdfunding apply`) : upsert, suppression, images (`imagePages` → og:image,
-   640×360 JPEG). Vérifier le run (`✓ <nom>` par campagne). Aucun redéploiement de l'app nécessaire.
+   point clé pour l'utilisateur (trauma Destinies : extensions introuvables après la campagne).
+5. Renseigner `verified: { at, checks: [quoi + source], unverified: [ce qui reste à confirmer] }` — affiché dans l'app.
+6. Écrire `crowdfunding/campaigns.json` (snapshot complet : une campagne absente est supprimée de Firestore).
+   Garder les terminées ~1 mois (`ended`, ou `late` si late pledge ouvert), puis les retirer.
+7. `node scripts/lib/crowdfunding.test.mjs` (valide aussi le fichier) → commit + push → workflow « Crowdfunding »
+   (`apply`) : upsert, suppression, images. Vérifier le run (`✓ <nom>`). Pas de redéploiement de l'app.
 8. Récap à l'utilisateur : tableau nom / plateforme / fin / prix d'entrée / VF / exclusivités, + coups de cœur probables.
 
 ### Format de `crowdfunding/campaigns.json`
@@ -233,27 +241,30 @@ Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, ap
 {
   "scannedAt": "2026-12-04",
   "criteria": ["Destinies", "Aeon's End", "Gloomhaven"],
-  "platforms": ["Kickstarter", "Gamefound", "Ulule", "BackerKit"],
-  "note": "optionnel, affiché sous l'en-tête",
+  "platforms": ["Gamefound (API)", "Kickstarter", "BackerKit", "Ulule"],
+  "note": "optionnel, affiché dans l'encart « i »",
   "campaigns": [{
     "id": "scoundrels",                 // slug stable [a-z0-9-]
     "name": "Scoundrels", "publisher": "Awaken Realms",
     "platform": "gamefound",            // kickstarter|gamefound|ulule|backerkit|kisskiss|autre
     "url": "https://gamefound.com/…",
     "status": "live",                   // live|upcoming|late|ended (endsAt requis si live)
-    "startsAt": "2026-12-01", "endsAt": "2026-12-22",
+    "startsAt": "2026-12-01T17:00:00Z", "endsAt": "2026-12-22T19:00:00Z",   // ISO exacts de la plateforme
     "summary": "md, 3–6 lignes, avec tes mots",
     "why": "md : lien avec Destinies / Aeon's End / Gloomhaven",
-    "similarTo": ["Gloomhaven"], "fit": 3, // 3 coup de cœur probable, 2 bon candidat, 1 à surveiller
+    "similarTo": ["Gloomhaven"],
+    "fit": 3,                           // 3 coup de cœur probable (grande carte), 2 bon candidat, 1 à surveiller
+    "theme": "fantasy",                 // medieval|fantasy|pirate|antique|historique|western|horreur|contemporain|futuriste
     "playersMin": 1, "playersMax": 4, "durationMin": 90, "ageMin": 14, "mode": "coop",
     "pledges": [{ "name": "Core", "price": 85, "currency": "EUR", "note": "jeu de base + SG" }],
     "shipping": "texte", "delivery": "2027-12",
-    "funded": 2430, "backers": 4413, "raised": "1,2 M€",
+    "funded": 2441, "backers": 4432, "raised": "1 220 326 €",
     "french": "yes", "frenchNote": "…",
     "exclusives": "md",
-    "bggId": 465820,                   // active la vérification BGG (joueurs, langues)
-    "imagePages": ["repli si la plateforme ne fournit pas d'image : page (og:image) ou URL d'image"],
-    "sources": ["URLs consultées"]
+    "bggId": 465820,
+    "imagePages": ["URL d'image vérifiée (plateforme de préférence) ou page (og:image)"],
+    "sources": ["URLs consultées"],
+    "verified": { "at": "2026-12-04", "checks": ["dates, contributeurs (API Gamefound)"], "unverified": ["pledges"] }
   }]
 }
 ```
