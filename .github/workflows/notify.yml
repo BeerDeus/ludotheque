@@ -1,0 +1,43 @@
+name: Notifications
+
+# Notifications push de l'app (toutes les heures) : fins de campagnes coups de cœur / suivies (J-7, J-3, J-1),
+# actualités des pledges (annonce d'adresse / pledge manager), verrouillage des adresses (J-30, J-7, J-1).
+# Surveille et alerte seulement : ne modifie aucune fiche.
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: run = exécution normale ; dry = simulation (rien n'est envoyé) ; test = notification de test
+        type: choice
+        default: run
+        options: [run, dry, test]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      MODE: ${{ inputs.mode || 'run' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Envoyer
+        run: |
+          case "$MODE" in
+            dry) node scripts/notify.mjs --dry ;;
+            test) node scripts/notify.mjs test ;;
+            *) node scripts/notify.mjs ;;
+          esac

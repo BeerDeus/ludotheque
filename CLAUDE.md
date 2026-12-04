@@ -270,6 +270,20 @@ Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, ap
 }
 ```
 
+## Notifications push
+
+PWA : `public/push-sw.js` (importé par le service worker Workbox) affiche les notifications. Abonnement par appareil
+depuis le menu ☰ > Notifications (iPhone : uniquement l'app installée sur l'écran d'accueil) → `users/{uid}/pushSubs/{id}`.
+Clés VAPID créées par la CI au premier lancement : privée dans `config/push` (admin), publique dans `pushConfig/public`.
+
+Workflow **Notifications** (`scripts/notify.mjs`, toutes les heures ; `mode=dry` simulation, `mode=test` test) —
+**surveille et alerte seulement, ne modifie aucune fiche** :
+- fin de campagne d'un coup de cœur (`fit: 3`) ou d'un jeu suivi par la famille : J-7, J-3, J-1 (date de la plateforme) ;
+- date de fin modifiée sur la plateforme → notification + ligne `⚠` dans les logs (à revérifier lors de la veille) ;
+- pledges : nouvelle actualité (Kickstarter : flux `posts.atom`, détection « verrouillage des adresses » / « pledge
+  manager » ; Gamefound : `updateCount`), verrouillage des adresses J-30/J-7/J-1 si non confirmée, adresse à refaire (hebdo).
+État (déjà notifié / actus vues) : `notifyState/main`.
+
 ## Conventions code
 
 - UI en français, mobile-first, dark mode via `prefers-color-scheme`.

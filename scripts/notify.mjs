@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+// Notifications push (workflow « Notifications », toutes les heures). Surveille et ALERTE seulement :
+// ne modifie jamais les fiches (la vérification du contenu reste faite par Claude pendant la veille).
+//
+// - Fin de campagne d'un coup de cœur (fit 3) ou d'un jeu suivi par la famille : J-7, J-3, J-1
+// - Date de fin modifiée sur la plateforme (campagne prolongée…) pour un jeu suivi / coup de cœur
+// - Pledges : nouvelle actualité (Kickstarter : flux Atom, titre + texte → détection « adresse / pledge manager » ;
+//   Gamefound : nombre d'actualités), verrouillage des adresses J-30 / J-7 / J-1, adresse « à refaire » (hebdo)
+//
+//   node scripts/notify.mjs          exécution normale
+//   node scripts/notify.mjs --dry    calcule et affiche sans envoyer ni enregistrer
+//   node scripts/notify.mjs test     notification de test à tous les appareils abonnés
+import { cert, initializeApp } from 'firebase-admin/app';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { XMLParser } from 'fast-xml-parser';
+import webpush from 'web-push';
+import { gamefoundProject, kickstarterProject, parseCampaignUrl } from './lib/crowdfunding-live.mjs';
+
+const DAY = 86_400_000;
+const args = new Set(process.argv.slice(2));
+const dry = args.has('--dry');
+const now = Date.now();
+
+if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+  console.error('FIREBASE_SERVICE_ACCOUNT manquant');
+  process.exit(1);
+}
+initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+const db = getFirestore();
+
+// ---------- clés VAPID (créées au premier lancement ; privée en config/push, admin uniquement) ----------
+async function vapid() {
+  const ref = db.doc('config/push');
+  let cfg = (await ref.get()).data();
+  if (!cfg?.privateKey) {
+    const k = webpush.generateVAPIDKeys();
+    cfg = { publicKey: k.publicKey, privateKey: k.privateKey, subject: 'mailto:ludotheque-notifications@users.noreply.github.com' };
+    await ref.set(cfg);
+    console.log('Clés VAPID créées');
+  }
+  const pub = db.doc('pushConfig/public');
+  if ((await pub.get()).data()?.publicKey !== cfg.publicKey) await pub.set({ publicKey: cfg.publicKey });
+  webpush.setVapidDetails(cfg.subject, cfg.publicKey, cfg.privateKey);
+}
+
+// ---------- abonnements ----------
+async function subscriptions() {
+  const snap = await db.collectionGroup('pushSubs').get();
+  return snap.docs.map((d) => ({ ref: d.ref, familyId: d.data().familyId, sub: { endpoint: d.data().endpoint, keys: d.data().keys } }));
+}
+
+let sent = 0;
+async function send(subs, payload) {
+  console.log(`→ ${payload.title} — ${payload.body} (${subs.length} appareil(s))`);
+  if (dry) return;
+  for (const s of subs) {
+    try {
+      await webpush.sendNotification(s.sub, JSON.stringify(payload), { TTL: 86_400, urgency: 'normal' });
+      sent++;
+    } catch (e) {
+      if (e.statusCode === 404 || e.statusCode === 410) {
+        await s.ref.delete();
+        console.log('  · abonnement expiré supprimé');
+      } else console.log(`  · échec d'envoi : ${e.statusCode ?? ''} ${e.message}`);
+    }
+  }
+}
+
+if (args.has('test')) {
+  await vapid();
+  const subs = await subscriptions();
+  await send(subs, { title: 'Ludothèque', body: 'Test : les notifications arrivent bien 🎲', url: '/crowdfunding', tag: 'test' });
+  console.log(`${sent} notification(s) envoyée(s).`);
+  process.exit(0);
+}
+
+// ---------- état (ce qui a déjà été notifié / vu) ----------
+const stateRef = db.doc('notifyState/main');
+const state = (await stateRef.get()).data() ?? {};
+const sentKeys = state.sent ?? {}; // clé → ISO
+const feeds = state.feeds ?? {}; // `${fid}/${gid}` → { last?: ISO, count?: number }
+const wasSent = (k) => Boolean(sentKeys[k]);
+const markSent = (k) => {
+  sentKeys[k] = new Date(now).toISOString();
+};
+
+/** Seuil franchi le plus serré non encore notifié (les seuils plus larges passés en même temps sont marqués) */
+function dueThreshold(days, thresholds, keyOf) {
+  const crossed = thresholds.filter((t) => days <= t).sort((a, b) => a - b);
+  if (!crossed.length) return null;
+  const t = crossed[0];
+  if (wasSent(keyOf(t))) return null;
+  for (const x of crossed) markSent(keyOf(x));
+  return t;
+}
+
+const fmtDate = (iso) =>
+  new Date(iso).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+const endTime = (e) => (e ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(e) ? `${e}T23:59:59` : e).getTime() : NaN);
+const FR = { yes: 'VF', later: 'VF annoncée', unknown: 'VF ?', no: 'VO' };
+const FIT = { 3: 'Coup de cœur probable', 2: 'Bon candidat', 1: 'À surveiller' };
+
+// ---------- données ----------
+await vapid();
+const subs = await subscriptions();
+const subsOf = (fid) => subs.filter((s) => s.familyId === fid);
+const campaigns = (await db.collection('crowdfunding').get()).docs.filter((d) => d.id !== '_scan').map((d) => ({ id: d.id, ...d.data() }));
+const families = (await db.collection('families').get()).docs.map((d) => d.id);
+const gamesByFamily = new Map();
+for (const fid of families) {
+  const g = await db.collection(`families/${fid}/games`).where('status', 'in', ['watch', 'pledged']).get();
+  gamesByFamily.set(fid, g.docs.map((d) => ({ id: d.id, ...d.data() })));
+}
+const slugOf = (url) => parseCampaignUrl(url ?? '')?.slug;
+
+// données plateforme (une requête par campagne utile, mise en cache)
+const liveCache = new Map();
+async function liveOf(url) {
+  const ref = parseCampaignUrl(url ?? '');
+  if (!ref) return null;
+  const k = `${ref.platform}:${ref.slug}`;
+  if (!liveCache.has(k)) {
+    let v = null;
+    try {
+      if (ref.platform === 'gamefound') {
+        const p = await gamefoundProject(ref.slug);
+        if (p) v = { endsAt: p.campaignEndDate, updateCount: p.updateCount, home: p.projectHomeUrl };
+      } else {
+        const p = await kickstarterProject(ref.creator, ref.slug, now);
+        if (p) v = { endsAt: p.endsAt, state: p.state };
+      }
+    } catch (e) {
+      console.log(`  · ${url} : ${e.message}`);
+    }
+    liveCache.set(k, v);
+  }
+  return liveCache.get(k);
+}
+
+// ---------- 1. fins de campagne + date modifiée ----------
+for (const fid of families) {
+  const games = gamesByFamily.get(fid);
+  const followed = new Map(games.filter((g) => g.url).map((g) => [slugOf(g.url), g]));
+  for (const c of campaigns) {
+    const fg = followed.get(slugOf(c.url));
+    if (c.status !== 'live' || fg?.status === 'pledged') continue;
+    if (c.fit !== 3 && !fg) continue;
+    const live = await liveOf(c.url);
+    const end = endTime(live?.endsAt ?? c.endsAt);
+    if (!Number.isFinite(end) || end < now) continue;
+
+    // date de fin modifiée sur la plateforme
+    const fileEnd = endTime(c.endsAt);
+    if (live?.endsAt && Number.isFinite(fileEnd) && Math.abs(end - fileEnd) > 2 * 3_600_000) {
+      const k = `cfdate:${fid}:${c.id}:${live.endsAt}`;
+      if (!wasSent(k)) {
+        markSent(k);
+        console.log(`⚠ ${c.name} : fin ${c.endsAt} (fichier) ≠ ${live.endsAt} (plateforme) → à revérifier lors de la veille`);
+        await send(subsOf(fid), { title: `📅 ${c.name} : date de fin modifiée`, body: `Désormais le ${fmtDate(live.endsAt)} (était le ${fmtDate(new Date(fileEnd).toISOString())})`, url: `/crowdfunding?c=${c.id}`, tag: `cf-${c.id}` });
+      }
+    }
+
+    const days = (end - now) / DAY;
+    const t = dueThreshold(days, [7, 3, 1], (x) => `cf:${fid}:${c.id}:J${x}`);
+    if (t == null) continue;
+    const entry = (c.pledges ?? []).filter((p) => p.price > 0).sort((a, b) => a.price - b.price)[0];
+    const left = days < 1 ? 'Dernier jour' : `Plus que ${Math.ceil(days)} jour${Math.ceil(days) > 1 ? 's' : ''}`;
+    await send(subsOf(fid), {
+      title: `⏳ ${left} : ${c.name}`,
+      body: [fg ? 'Jeu suivi' : FIT[c.fit], entry && `dès ${entry.price} ${entry.currency ?? 'EUR'}`, FR[c.french], `fin le ${fmtDate(new Date(end).toISOString())}`].filter(Boolean).join(' · '),
+      url: `/crowdfunding?c=${c.id}`,
+      tag: `cf-${c.id}`,
+    });
+  }
+}
+
+// ---------- 2. pledges : actualités + verrouillage d'adresse ----------
+const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '', isArray: (n) => n === 'entry' || n === 'link' });
+// annonce explicite du verrouillage des adresses
+export const ADDRESS_LOCK = /address(es)?\s+(will\s+(be\s+)?|are\s+(being\s+)?|get\s+)?lock|\block(ing|ed)?\s+(of\s+)?(your\s+|all\s+|the\s+)?(shipping\s+)?address|address\s+lock|verrouillage\s+des\s+adresses/i;
+// pledge manager / questionnaire / adresse de livraison mentionnés
+export const ADDRESS_HINT = /pledge\s?manager|backer\s+survey|\bbackerkit\b|pledgebox|crowd\s?ox|(shipping|delivery)\s+address|(update|confirm|check)\s+(your\s+)?(shipping\s+)?address|adresse\s+de\s+livraison/i;
+const snippet = (text, re) => {
+  const m = text.match(re);
+  if (!m) return '';
+  const i = Math.max(0, m.index - 60);
+  return `…${text.slice(i, m.index + m[0].length + 60).trim()}…`;
+};
+const strip = (h = '') => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+async function kickstarterPosts(creator, slug) {
+  const res = await fetch(`https://www.kickstarter.com/projects/${creator}/${slug}/posts.atom`, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LudothequeBot/1.0)', Accept: 'application/atom+xml' },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`Kickstarter flux HTTP ${res.status}`);
+  const feed = xml.parse(await res.text()).feed ?? {};
+  return (feed.entry ?? []).map((e) => ({
+    title: strip(typeof e.title === 'object' ? e.title['#text'] : e.title),
+    updated: e.updated ?? e.published,
+    link: (e.link ?? []).find((l) => l.rel === 'alternate')?.href ?? e.link?.[0]?.href,
+    text: strip(typeof e.content === 'object' ? e.content['#text'] : e.content).slice(0, 4000),
+  }));
+}
+
+for (const fid of families) {
+  for (const g of gamesByFamily.get(fid).filter((x) => x.status === 'pledged')) {
+    const p = g.pledge ?? {};
+    const fk = `${fid}/${g.id}`;
+    const ref = parseCampaignUrl(g.url ?? '');
+
+    // a) actualités de la campagne
+    try {
+      if (ref?.platform === 'kickstarter') {
+        const posts = await kickstarterPosts(ref.creator, ref.slug);
+        const latest = posts.map((x) => x.updated).sort().pop();
+        const last = feeds[fk]?.last;
+        if (last) {
+          for (const post of posts.filter((x) => x.updated > last).reverse()) {
+            const all = `${post.title} ${post.text}`;
+            const lock = ADDRESS_LOCK.test(all);
+            const hint = !lock && ADDRESS_HINT.test(all);
+            await send(
+              subsOf(fid),
+              lock
+                ? { title: `📮 ${g.name} : verrouillage des adresses annoncé ?`, body: `« ${post.title} » ${snippet(all, ADDRESS_LOCK)} — note la date dans l'app`, url: post.link ?? `/jeu/${g.id}`, tag: `upd-${g.id}` }
+                : hint
+                  ? { title: `📮 ${g.name} : pledge manager / adresse`, body: `« ${post.title} » ${snippet(all, ADDRESS_HINT)}`, url: post.link ?? `/jeu/${g.id}`, tag: `upd-${g.id}` }
+                  : { title: `📰 ${g.name} : nouvelle actualité`, body: `« ${post.title} »`, url: post.link ?? `/jeu/${g.id}`, tag: `upd-${g.id}` },
+            );
+          }
+        }
+        if (latest) feeds[fk] = { ...feeds[fk], last: latest };
+      } else if (ref?.platform === 'gamefound') {
+        const live = await liveOf(g.url);
+        if (live?.updateCount != null) {
+          const before = feeds[fk]?.count;
+          if (before != null && live.updateCount > before) {
+            const n = live.updateCount - before;
+            await send(subsOf(fid), {
+              title: `📰 ${g.name} : ${n > 1 ? `${n} nouvelles actualités` : 'nouvelle actualité'}`,
+              body: "Ouvre-la pour voir si le pledge manager ou le verrouillage des adresses est annoncé",
+              url: `${live.home ?? g.url}/updates`,
+              tag: `upd-${g.id}`,
+            });
+          }
+          feeds[fk] = { ...feeds[fk], count: live.updateCount };
+        }
+      }
+    } catch (e) {
+      console.log(`  · ${g.name} : ${e.message}`);
+    }
+
+    // b) verrouillage des adresses
+    if (p.addressOk !== true && p.addressLock) {
+      const days = (endTime(p.addressLock) - now) / DAY;
+      if (days >= 0) {
+        const t = dueThreshold(days, [30, 7, 1], (x) => `lock:${fid}:${g.id}:${p.addressLock}:J${x}`);
+        if (t != null)
+          await send(subsOf(fid), {
+            title: `📮 Adresse : ${g.name}`,
+            body: `Verrouillage des adresses ${days < 1 ? "aujourd'hui" : `dans ${Math.ceil(days)} j`} (${fmtDay(p.addressLock)}) : vérifie ton adresse de livraison`,
+            url: p.managerUrl || `/jeu/${g.id}`,
+            tag: `lock-${g.id}`,
+          });
+      }
+    }
+
+    // c) adresse « à refaire » (déménagement) : rappel hebdomadaire
+    if (p.addressOk === false) {
+      const week = Math.floor(now / (7 * DAY));
+      const k = `moved:${fid}:${g.id}:${week}`;
+      if (!wasSent(k)) {
+        markSent(k);
+        await send(subsOf(fid), { title: `🏠 Adresse à mettre à jour : ${g.name}`, body: "Tu as déménagé : mets l'adresse à jour dans le pledge manager, puis coche « À jour »", url: p.managerUrl || `/jeu/${g.id}`, tag: `moved-${g.id}` });
+      }
+    }
+  }
+}
+
+// ---------- état ----------
+for (const [k, v] of Object.entries(sentKeys)) if (now - Date.parse(v) > 120 * DAY) delete sentKeys[k];
+if (!dry) await stateRef.set({ sent: sentKeys, feeds, ranAt: FieldValue.serverTimestamp() });
+console.log(`${subs.length} appareil(s) abonné(s), ${sent} notification(s) envoyée(s)${dry ? ' (simulation)' : ''}.`);

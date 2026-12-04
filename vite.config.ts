@@ -28,6 +28,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // réception des notifications push (public/push-sw.js)
+        importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/__\//, /^\/\.git/],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],

@@ -6,6 +6,8 @@ import Header from '../components/Header';
 import Icon, { type IconName } from '../components/Icon';
 import Markdown from '../components/Markdown';
 import Modal from '../components/Modal';
+import NotificationsSettings from '../components/NotificationsSettings';
+import { pushState } from '../lib/push';
 import QuickAdd from '../components/QuickAdd';
 import Spinner from '../components/Spinner';
 import {
@@ -581,6 +583,20 @@ export default function CrowdfundingPage() {
   };
   const [adding, setAdding] = useState(false);
   const [about, setAbout] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [askNotif, setAskNotif] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem('ludo.cf.notifAsked')) return;
+    void pushState().then((st) => setAskNotif(st === 'off' || st === 'ios-install'));
+  }, [notifOpen]);
+  const dismissNotif = () => {
+    setAskNotif(false);
+    try {
+      localStorage.setItem('ludo.cf.notifAsked', '1');
+    } catch {
+      /* stockage indisponible */
+    }
+  };
 
   useEffect(() => {
     markSeen();
@@ -688,6 +704,19 @@ export default function CrowdfundingPage() {
           </div>
         </div>
 
+        {askNotif && (
+          <div className="flex items-center gap-2 rounded-2xl border border-accent-500/30 bg-accent-500/10 p-2.5 text-sm">
+            <Icon name="candle" className="size-5 shrink-0 text-accent-600 dark:text-accent-400" />
+            <span className="min-w-0 flex-1">Être prévenu à J-7, J-3 et J-1 pour les coups de cœur, et des annonces d’adresse de tes pledges ?</span>
+            <button className="btn-primary shrink-0 px-2.5 py-1.5 text-xs" onClick={() => setNotifOpen(true)}>
+              Activer
+            </button>
+            <button className="btn-ghost shrink-0 p-1.5" onClick={dismissNotif} aria-label="Plus tard">
+              <Icon name="close" className="size-4" />
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div className="grid place-items-center py-16">
             <Spinner />
@@ -729,6 +758,7 @@ export default function CrowdfundingPage() {
       {opened && (
         <DetailSheet c={opened} followed={followedOf(opened)} hidden={hidden.includes(opened.id)} onToggleHidden={() => toggleHidden(opened.id)} onClose={closeSheet} />
       )}
+      {notifOpen && <NotificationsSettings onClose={() => setNotifOpen(false)} />}
       <BottomNav onAdd={() => setAdding(true)} wantedExpansions={wantedOf(games).length} />
       {adding && <QuickAdd initialStatus="watch" onClose={() => setAdding(false)} />}
     </>

@@ -46,6 +46,21 @@ service cloud.firestore {
       allow read, delete: if signedIn() && uid() == u;
       allow create, update: if signedIn() && uid() == u
         && request.resource.data.keys().hasOnly(['familyId', 'email', 'displayName']);
+
+      // abonnements aux notifications push (un par appareil) ; lus par la CI (firebase-admin)
+      match /pushSubs/{sid} {
+        allow read, delete: if signedIn() && uid() == u;
+        allow create, update: if signedIn() && uid() == u
+          && request.resource.data.keys().hasOnly(['endpoint', 'keys', 'familyId', 'ua', 'createdAt'])
+          && request.resource.data.endpoint is string
+          && request.resource.data.endpoint.size() < 1000;
+      }
+    }
+
+    // clé publique VAPID des notifications push (la clé privée est dans config/push, admin uniquement)
+    match /pushConfig/public {
+      allow read: if signedIn();
+      allow write: if false;
     }
 
     match /invites/{code} {
