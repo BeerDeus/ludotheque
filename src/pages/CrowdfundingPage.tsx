@@ -62,7 +62,12 @@ const FR_BADGE: Record<FrenchAvailability, { text: string; cls: string }> = {
   no: { text: 'VO', cls: 'bg-red-600 text-white' },
 };
 
+/** identifiant de campagne indépendant de la langue de l'URL (/en/, /fr/…) */
+const slugOf = (url: string) => url.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').slice(-2).join('/').toLowerCase();
 const hasFrench = (c: Campaign) => c.french === 'yes' || c.french === 'later';
+/** Image de la campagne reprise comme jaquette du jeu suivi (customCover : l'autofill BGG ne la remplace pas) */
+const coverOf = (c: Campaign) => (c.image ? { coverUrl: c.image, customCover: true } : {});
+
 const dayFr = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
 function sortCampaigns(list: Campaign[], tab: CampaignStatus) {
@@ -211,6 +216,7 @@ function useFollow(c: Campaign) {
       ageMin: c.ageMin,
       mode: c.mode,
       notes: notesFor(c),
+      ...coverOf(c),
     });
     void done.catch((e: Error) => toast(`Erreur : ${e.message}`));
     toast(`« ${c.name} » ajouté aux envies`, { label: 'Voir', run: () => navigate(`/jeu/${id}`) });
@@ -234,7 +240,7 @@ function usePledged(c: Campaign, followed?: Game) {
       delivery: c.delivery,
     };
     let id = followed?.id;
-    if (followed) void updateGame(family.id, followed.id, { status: 'pledged', pledge: { ...(followed.pledge ?? {}), ...pledge } });
+    if (followed) void updateGame(family.id, followed.id, { status: 'pledged', pledge: { ...(followed.pledge ?? {}), ...pledge }, ...(followed.customCover ? {} : coverOf(c)) });
     else {
       const r = addGame(family.id, {
         name: c.name,
@@ -248,6 +254,7 @@ function usePledged(c: Campaign, followed?: Game) {
         ageMin: c.ageMin,
         mode: c.mode,
         notes: notesFor(c),
+        ...coverOf(c),
         pledge,
       });
       id = r.id;
@@ -602,6 +609,16 @@ export default function CrowdfundingPage() {
     markSeen();
   }, []);
 
+  // jeux déjà suivis / pledgés : reprennent l'image de la campagne (sauf image choisie par l'utilisateur)
+  const { family } = useSession();
+  useEffect(() => {
+    for (const c of campaigns) {
+      if (!c.image) continue;
+      const g = games.find((x) => (x.url && slugOf(x.url) === slugOf(c.url)) || normalize(x.name) === normalize(c.name));
+      if (g && g.status !== 'owned' && !g.customCover && g.coverUrl !== c.image) void updateGame(family.id, g.id, coverOf(c));
+    }
+  }, [campaigns, games, family.id]);
+
   const setPref = (p: Partial<typeof prefs>) => {
     const next = { ...prefs, ...p };
     setPrefs(next);
@@ -629,7 +646,7 @@ export default function CrowdfundingPage() {
   const favorites = campaigns.filter((c) => c.fit === 3 && effectiveStatus(c) !== 'ended').length;
   const opened = campaigns.find((c) => c.id === openId);
 
-  const followedOf = (c: Campaign) => games.find((g) => (g.url && g.url === c.url) || normalize(g.name) === normalize(c.name));
+  const followedOf = (c: Campaign) => games.find((g) => (g.url && slugOf(g.url) === slugOf(c.url)) || normalize(g.name) === normalize(c.name));
   const toggleHidden = (id: string) => {
     const next = hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id];
     setHidden(next);
