@@ -13,7 +13,7 @@
 import { cert, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { XMLParser } from 'fast-xml-parser';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { gamefoundProject, kickstarterProject, parseCampaignUrl } from './lib/crowdfunding-live.mjs';
 
 const DAY = 86_400_000;
