@@ -18,6 +18,8 @@ families/{fid}                   { name, ownerUid, inviteCode, createdAt }
 families/{fid}/members/{uid}     { role: 'owner'|'member', code, email, displayName, joinedAt }
 families/{fid}/games/{gid}       jeu (schéma ci-dessous)
 invites/{code}                   { familyId, createdBy, createdAt }
+crowdfunding/{id}                campagne de financement participatif (global, CI) — voir « Veille crowdfunding »
+crowdfunding/_scan               { scannedAt, criteria, platforms, note?, live, count }
 ```
 
 Règles : `firestore.rules` (accès aux jeux = membres de la famille). Déploiement des règles : `npm run rules:deploy` (compte de service) ou `npx firebase-tools deploy --only firestore:rules`.
@@ -100,6 +102,7 @@ node scripts/games.mjs rules deploy                   # publie firestore.rules (
 node scripts/games.mjs export [--pending]             # liste compacte gzip+base64 (logs CI)
 node scripts/games.mjs apply enrichments [--applied f]  # applique enrichments/<fid>__<gid>.json
 node scripts/games.mjs autofill [ref] [--all] [--force] # API XML BGG (BGG_API_TOKEN) : image, âge, joueurs…
+node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json | crowdfunding list
 ```
 
 ### Autofill BGG (automatique)
@@ -171,6 +174,68 @@ Exemple de fichier `update` :
   "tips": "- …",
   "variants": "- **Solo** : …",
   "sources": ["https://boardgamegeek.com/boardgame/342942", "https://…"]
+}
+```
+
+## Veille crowdfunding (« fais la veille crowdfunding »)
+
+Rubrique **Crowdfunding** de l'app (menu ☰, route `/crowdfunding`) : campagnes Kickstarter / Gamefound / Ulule /
+BackerKit… dans l'esprit des jeux coups de cœur de l'utilisateur. Collection Firestore **globale** `crowdfunding/{id}`
+(lecture : tout compte connecté ; écriture : CI uniquement) + doc `crowdfunding/_scan` (date, critères, nb en cours).
+
+**Jeux de référence** : *Destinies* (aventure narrative guidée par appli, exploration, choix), *Aeon's End*
+(deckbuilding coop sans mélange, boss), *Gloomhaven* (campagne dungeon crawler, cartes d'action, legacy).
+Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, appli compagnon, legacy.
+Écarter : party games, wargames historiques, euros purs, STL/accessoires, JdR papier, duels.
+
+### Procédure
+
+1. Lire `crowdfunding/campaigns.json` (veille précédente) : mettre à jour les campagnes existantes (`id` stable).
+2. Chercher les campagnes **en cours**, **à venir** (pages prélancement) et **late pledge** récents :
+   - agrégateurs : `https://playednow.com/crowdfunding?sort=ending&lang=en` (curl OK), `https://boardgamesorted.co.uk/crowdfunding/`
+     (curl OK, liste « Live now » / « Coming soon » avec pledges), Board Game Quest « Crowdfunding Campaigns of the Week » ;
+   - FR : Ulule (catégorie jeux), `gameontabletop.com` (campagnes VF), forum cwowd ;
+   - éditeurs à surveiller : Lucky Duck Games (Destinies), Indie Boards & Cards (Aeon's End), Cephalofair (Gloomhaven),
+     Awaken Realms, Glass Cannon Unplugged, Chip Theory Games, Mythic Games, Lynnvander, Ludus Magnus…
+   - pages Gamefound (rendu JS) / Kickstarter / BGG : illisibles en curl et via `web-fetch` → croiser agrégateurs + WebSearch.
+3. **VF** (`french`) : `yes` = VF proposée dans la campagne ; `later` = VF annoncée (éditeur FR partenaire, Game On Tabletop,
+   localisation retail) ; `unknown` ; `no` = VO uniquement confirmé. Toujours détailler dans `frenchNote` (qui, quand, source).
+4. **Exclusivités** (`exclusives`) : ce qui ne sera **pas** en boutique (extensions KS-only, all-in, stretch goals) —
+   c'est le point clé pour l'utilisateur (trauma Destinies : extensions introuvables après la campagne).
+5. Écrire `crowdfunding/campaigns.json` (snapshot complet : une campagne absente du fichier est supprimée de Firestore).
+   Garder les campagnes terminées ~1 mois (`status: "ended"` ou `"late"` si late pledge ouvert), puis les retirer.
+6. Valider en local : `node scripts/lib/crowdfunding.test.mjs` (vérifie aussi `crowdfunding/campaigns.json`).
+7. Commit + push → workflow « Crowdfunding » (`crowdfunding apply`) : upsert, suppression, images (`imagePages` → og:image,
+   640×360 JPEG). Vérifier le run (`✓ <nom>` par campagne). Aucun redéploiement de l'app nécessaire.
+8. Récap à l'utilisateur : tableau nom / plateforme / fin / prix d'entrée / VF / exclusivités, + coups de cœur probables.
+
+### Format de `crowdfunding/campaigns.json`
+
+```jsonc
+{
+  "scannedAt": "2026-12-04",
+  "criteria": ["Destinies", "Aeon's End", "Gloomhaven"],
+  "platforms": ["Kickstarter", "Gamefound", "Ulule", "BackerKit"],
+  "note": "optionnel, affiché sous l'en-tête",
+  "campaigns": [{
+    "id": "scoundrels",                 // slug stable [a-z0-9-]
+    "name": "Scoundrels", "publisher": "Awaken Realms",
+    "platform": "gamefound",            // kickstarter|gamefound|ulule|backerkit|kisskiss|autre
+    "url": "https://gamefound.com/…",
+    "status": "live",                   // live|upcoming|late|ended (endsAt requis si live)
+    "startsAt": "2026-12-01", "endsAt": "2026-12-22",
+    "summary": "md, 3–6 lignes, avec tes mots",
+    "why": "md : lien avec Destinies / Aeon's End / Gloomhaven",
+    "similarTo": ["Gloomhaven"], "fit": 3, // 3 coup de cœur probable, 2 bon candidat, 1 à surveiller
+    "playersMin": 1, "playersMax": 4, "durationMin": 90, "ageMin": 14, "mode": "coop",
+    "pledges": [{ "name": "Core", "price": 85, "currency": "EUR", "note": "jeu de base + SG" }],
+    "shipping": "texte", "delivery": "2027-12",
+    "funded": 2430, "backers": 4413, "raised": "1,2 M€",
+    "french": "yes", "frenchNote": "…",
+    "exclusives": "md",
+    "imagePages": ["page produit / campagne (og:image) ou URL d'image"],
+    "sources": ["URLs consultées"]
+  }]
 }
 ```
 

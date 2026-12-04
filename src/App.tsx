@@ -8,6 +8,7 @@ import FamilyPage from './pages/FamilyPage';
 import AlreadyInFamily from './pages/AlreadyInFamily';
 import PickPage from './pages/PickPage';
 import StatsPage from './pages/StatsPage';
+import CrowdfundingPage from './pages/CrowdfundingPage';
 import Toaster from './components/Toaster';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/famille" element={<FamilyPage />} />
           <Route path="/que-jouer" element={<PickPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/crowdfunding" element={<CrowdfundingPage />} />
           <Route path="/rejoindre/:code" element={<AlreadyInFamily />} />
           <Route path="*" element={<ListPage />} />
         </Routes>

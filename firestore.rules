@@ -7,6 +7,7 @@ rules_version = '2';
 //   families/{fid}/members/{uid}       { role: 'owner'|'member', code, email, displayName, joinedAt }
 //   families/{fid}/games/{gid}         jeux (voir CLAUDE.md)
 //   invites/{code}                     { familyId, createdBy, createdAt }
+//   crowdfunding/{id}                  campagnes de financement participatif (lecture seule, cf. CLAUDE.md)
 // Accès aux jeux : uniquement les membres de la famille (allowlist = sous-collection members).
 // firebase-admin (scripts) contourne ces règles.
 
@@ -33,6 +34,12 @@ service cloud.firestore {
 
     match /config/{doc} {
       allow read, write: if false;
+    }
+
+    // Veille crowdfunding (commune à toutes les familles) : écrite par la CI (firebase-admin)
+    match /crowdfunding/{id} {
+      allow read: if signedIn();
+      allow write: if false;
     }
 
     match /users/{u} {

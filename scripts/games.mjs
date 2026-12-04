@@ -13,6 +13,7 @@ import { getSecurityRules } from 'firebase-admin/security-rules';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { findGame, things, toGamePatch } from './lib/bgg.mjs';
 import { bytesFromPages, coverFromPages, toDataUrl, wikipediaImage } from './lib/covers.mjs';
+import { CF_META_ID, campaignImage, validateCampaign } from './lib/crowdfunding.mjs';
 
 const USAGE = `Usage: node scripts/games.mjs <commande> [args] [--family <fid>]
 
@@ -33,6 +34,11 @@ Jeux
                               via l'API XML BGG (BGG_API_TOKEN requis). Par défaut : jeux jamais traités
                               ou renommés. --force : écrase aussi les champs déjà remplis.
                               --reset : vide d'abord les champs remplis par l'autofill (sauf images perso)
+
+Crowdfunding (veille, collection globale crowdfunding/*)
+  crowdfunding apply <fichier>  Synchronise Firestore avec le fichier (crowdfunding/campaigns.json) :
+                              upsert des campagnes, suppression de celles absentes, image via imagePages
+  crowdfunding list           Campagnes en base (sans les images)
 
 Familles / accès
   families                    Liste des familles (id, nom, membres, nb de jeux)
@@ -614,6 +620,71 @@ const commands = {
         if (/token/.test(e.message)) process.exit(1);
       }
     }
+  },
+
+  async crowdfunding([sub, file]) {
+    const col = db.collection('crowdfunding');
+    if (sub === 'list' || sub === undefined) {
+      const snap = await col.get();
+      out(snap.docs.map((d) => {
+        const { image, ...rest } = d.data();
+        return { id: d.id, ...rest, image: image ? `${Math.round(image.length / 1024)} Ko` : undefined };
+      }));
+      return;
+    }
+    if (sub !== 'apply' || !file) die('crowdfunding apply <fichier> | crowdfunding list');
+    const feed = readJson(`@${file}`);
+    const list = feed.campaigns ?? [];
+    const errors = list.flatMap((c, i) => validateCampaign(c).map((e) => `#${i} ${c.id ?? c.name ?? '?'} : ${e}`));
+    const ids = list.map((c) => c.id);
+    const dupIds = ids.filter((id, i) => ids.indexOf(id) !== i);
+    if (dupIds.length) errors.push(`ids en double : ${[...new Set(dupIds)].join(', ')}`);
+    if (errors.length) die(`Fichier invalide :\n${errors.join('\n')}`);
+
+    const existing = new Map((await col.get()).docs.map((d) => [d.id, d]));
+    let failed = 0;
+    for (const c of list) {
+      const { imagePages = [], ...data } = c;
+      const prev = existing.get(c.id)?.data();
+      const patch = { ...data, updatedAt: FieldValue.serverTimestamp() };
+      if (!prev) patch.addedAt = FieldValue.serverTimestamp();
+      // image : seulement si absente ou si la source demandée a changé
+      if (imagePages.length && (!prev?.image || !imagePages.includes(prev.imageSource))) {
+        try {
+          const img = await campaignImage(imagePages, (m) => console.log(m));
+          if (img) Object.assign(patch, img);
+          else console.log(`  · ${c.name} : aucune image récupérée`);
+        } catch (e) {
+          console.log(`  · ${c.name} : image KO (${e.message})`);
+        }
+      }
+      // champs retirés du fichier → supprimés en base
+      if (prev) for (const k of Object.keys(prev)) if (!(k in patch) && !['addedAt', 'image', 'imageSource'].includes(k)) patch[k] = FieldValue.delete();
+      try {
+        await col.doc(c.id).set(patch, { merge: true });
+        console.log(`✓ ${c.name} (${c.status}${c.endsAt ? `, fin ${c.endsAt}` : ''})`);
+      } catch (e) {
+        failed++;
+        console.error(`✗ ${c.name} : ${e.message}`);
+      }
+    }
+    for (const [id, d] of existing) {
+      if (id === CF_META_ID || ids.includes(id)) continue;
+      await d.ref.delete();
+      console.log(`− ${d.data().name ?? id} (retiré)`);
+    }
+    const now = Date.now();
+    const live = list.filter((c) => c.status === 'live' && (!c.endsAt || new Date(`${c.endsAt.slice(0, 10)}T23:59:59`).getTime() >= now)).length;
+    await col.doc(CF_META_ID).set({
+      scannedAt: feed.scannedAt ? Timestamp.fromDate(new Date(feed.scannedAt)) : FieldValue.serverTimestamp(),
+      criteria: feed.criteria ?? [],
+      platforms: feed.platforms ?? [],
+      note: feed.note ?? FieldValue.delete(),
+      live,
+      count: list.length,
+    }, { merge: true });
+    console.log(`${list.length} campagne(s), dont ${live} en cours.`);
+    if (failed) process.exit(1);
   },
 
   async families() {

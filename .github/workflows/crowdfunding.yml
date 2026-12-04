@@ -1,0 +1,30 @@
+name: Crowdfunding
+
+# Claude commite crowdfunding/campaigns.json (veille des campagnes) → ce workflow synchronise
+# la collection Firestore « crowdfunding » (upsert, suppression des campagnes retirées, images).
+on:
+  push:
+    paths: ['crowdfunding/campaigns.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-admin
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Synchroniser
+        run: node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json

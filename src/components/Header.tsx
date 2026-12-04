@@ -4,6 +4,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useGames, useSession } from '../lib/context';
 import { exportJson } from '../lib/games';
+import { loadSeen, useScanMeta } from '../lib/crowdfunding';
 import Icon from './Icon';
 import Logo from './Logo';
 
@@ -11,6 +12,8 @@ export default function Header({ left, title, right }: { left?: ReactNode; title
   const { family } = useSession();
   const { games } = useGames();
   const [open, setOpen] = useState(false);
+  const cf = useScanMeta();
+  const cfFresh = (cf?.scannedAt?.toMillis() ?? 0) > loadSeen();
 
   return (
     <header
@@ -30,8 +33,9 @@ export default function Header({ left, title, right }: { left?: ReactNode; title
           </Link>
         )}
         <div className="relative">
-          <button className="btn-ghost p-2" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
+          <button className="btn-ghost relative p-2" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
             <Icon name="menu" className="size-6" />
+            {cfFresh && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent-500 ring-2 ring-slate-100 dark:ring-slate-950" />}
           </button>
           {open && (
             <>
@@ -42,6 +46,14 @@ export default function Header({ left, title, right }: { left?: ReactNode; title
                 </Link>
                 <Link to="/stats" className="btn-ghost w-full justify-start">
                   <Icon name="chart" className="size-4" /> Statistiques
+                </Link>
+                <Link to="/crowdfunding" className="btn-ghost w-full justify-start">
+                  <Icon name="chest" className="size-4" /> Crowdfunding
+                  {!!cf?.live && (
+                    <span className={`chip ml-auto ${cfFresh ? 'bg-accent-600 text-white dark:bg-accent-500 dark:text-slate-950' : 'bg-slate-500/10 text-slate-600 dark:text-slate-300'}`}>
+                      {cf.live} en cours
+                    </span>
+                  )}
                 </Link>
                 <Link to="/famille" className="btn-ghost w-full justify-start">
                   <Icon name="tower" className="size-4" /> Famille & invitations
