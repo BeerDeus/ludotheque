@@ -1,12 +1,13 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../lib/context';
 import { formatPlayers, formatPrice, isEnriched, relevantPrice } from '../lib/format';
-import { setStatus } from '../lib/games';
-import { LEVEL_STYLE, levelOf, playsCount } from '../lib/levels';
+import { setStatus, updateGame } from '../lib/games';
+import { LEVEL_STYLE, agoFr, lastPlayed, levelOf, playsCount, today } from '../lib/levels';
 import { toast } from '../lib/toast';
 import { LEVEL_LABEL, MODE_LABEL, STATUS_LABEL, type Game } from '../lib/types';
 import { STATUS_STYLE, cx } from '../lib/ui';
-import { formatPledgeAmount, pledgeAlerts } from '../lib/pledge';
+import { formatPledgeAmount, pledgeAlerts, savePledge } from '../lib/pledge';
 import { SHOP_LABEL, bestPromo, euro, offersOf } from '../lib/deals';
 import Cover from './Cover';
 import { MODE_ICON, STATUS_ICON } from '../lib/icons';
@@ -22,73 +23,24 @@ function useMarkOwned(game: Game) {
   };
 }
 
-function PledgeBadge({ game }: { game: Game }) {
-  const p = game.pledge ?? {};
-  const alert = pledgeAlerts([game])[0];
-  return (
-    <>
-      {p.delivery && (
-        <span className="chip bg-orange-500/10 text-orange-700 dark:text-orange-300">
-          <Icon name="parcel" className="size-3.5" />
-          livraison {p.delivery}
-        </span>
-      )}
-      {alert && (
-        <span className={cx('chip font-semibold', alert.urgent ? 'bg-red-600 text-white' : 'bg-red-500/15 text-red-700 dark:text-red-300')}>
-          <Icon name="warning" className="size-3.5" />
-          adresse{alert.days != null && alert.days >= 0 ? ` · J-${alert.days}` : ''}
-        </span>
-      )}
-    </>
-  );
-}
-
-/** Prix le plus bas relevé en boutique (en stock en priorité), coin supérieur droit de la carte */
-function BestPrice({ game }: { game: Game }) {
-  const o = offersOf(game)[0];
-  if (!o) return <span />;
-  return (
-    <a
-      href={o.url}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="flex flex-col items-end leading-tight"
-      title={`${o.title} chez ${SHOP_LABEL[o.shop]}${o.inStock === false ? ' (rupture)' : ''}`}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <span className={cx('text-sm font-bold tabular-nums', o.promo ? 'text-emerald-700 dark:text-emerald-400' : o.inStock === false ? 'text-slate-400' : 'text-slate-800 dark:text-slate-100')}>
-        {euro(o.price)}
-      </span>
-      <span className="text-[10px] text-slate-500">{o.inStock === false ? 'rupture' : SHOP_LABEL[o.shop]}</span>
-    </a>
-  );
-}
-
-/** Promo en cours (veille promos) */
-function DealBadge({ game }: { game: Game }) {
-  const o = bestPromo(game);
-  if (!o?.promo) return null;
-  return (
-    <span className="chip bg-emerald-600 font-semibold text-white" title={`${o.title} chez ${SHOP_LABEL[o.shop]}`}>
-      <Icon name="cart" className="size-3.5" />−{o.promo.pct} % · {euro(o.price)} {SHOP_LABEL[o.shop]}
-    </span>
-  );
-}
-
 const coverOf = (g: Game) => (g.customCover ? g.coverUrl : g.thumbUrl || g.coverUrl);
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+const MODE_SHORT = { coop: 'Coop', solo: 'Solo', equipe: 'Équipes', competitif: 'Versus' } as const;
 
-function Meta({ game }: { game: Game }) {
-  const items: { icon: IconName; text: string }[] = [];
+/** joueurs · durée · âge · type de jeu */
+function Facts({ game }: { game: Game }) {
+  const items: { icon: IconName; text: string; title?: string }[] = [];
   const p = formatPlayers(game).replace(' j.', '');
-  if (p) items.push({ icon: 'users', text: p });
-  if (game.durationMin) items.push({ icon: 'clock', text: `${game.durationMin}′` });
-  if (game.ageMin) items.push({ icon: 'sparkle', text: `${game.ageMin}+` });
+  if (p) items.push({ icon: 'users', text: p, title: 'Joueurs' });
+  if (game.durationMin) items.push({ icon: 'clock', text: `${game.durationMin}′`, title: 'Durée' });
+  if (game.ageMin) items.push({ icon: 'sparkle', text: `${game.ageMin}+`, title: 'Âge' });
+  if (game.mode) items.push({ icon: MODE_ICON[game.mode], text: MODE_SHORT[game.mode], title: MODE_LABEL[game.mode] });
   if (!items.length) return <span className="text-xs text-slate-400">Infos à venir</span>;
   return (
-    <span className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-400">
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] text-slate-700 dark:text-slate-300">
       {items.map((i) => (
-        <span key={i.icon} className="inline-flex items-center gap-0.5">
-          <Icon name={i.icon} className="size-3.5 opacity-70" />
+        <span key={i.icon} className="inline-flex items-center gap-1" title={i.title}>
+          <Icon name={i.icon} className="size-4 opacity-60" />
           {i.text}
         </span>
       ))}
@@ -96,101 +48,181 @@ function Meta({ game }: { game: Game }) {
   );
 }
 
-function Badges({ game, showStatus }: { game: Game; showStatus: boolean }) {
-  const price = relevantPrice(game);
-  const exps = game.expansions ?? [];
+/** niveau, note, signaux secondaires (le signal principal est dans le bandeau du bas) */
+function Chips({ game, footerShowsLoan }: { game: Game; footerShowsLoan: boolean }) {
   const { level, auto } = levelOf(game);
-  const plays = playsCount(game);
-  const wanted = exps.filter((e) => e.wanted && !e.owned).length;
+  const chip = 'chip px-1.5 text-[11px]';
   return (
-    <>
-      {showStatus && (
-        <span className={cx('chip', STATUS_STYLE[game.status].chip)}>
-          <Icon name={STATUS_ICON[game.status]} className="size-3" />
-          {STATUS_LABEL[game.status]}
-        </span>
-      )}
+    <div className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
       {level && (
-        <span className={cx('chip', LEVEL_STYLE[level])} title={auto ? 'Déduit de la complexité' : undefined}>
+        <span className={cx(chip, LEVEL_STYLE[level])} title={auto ? 'Déduit de la complexité' : undefined}>
           {LEVEL_LABEL[level]}
         </span>
       )}
-      {game.mode && (
-        <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300" title={MODE_LABEL[game.mode]}>
-          <Icon name={MODE_ICON[game.mode]} className="size-3.5" />
-          {game.mode === 'coop' ? 'Coop' : game.mode === 'solo' ? 'Solo' : game.mode === 'equipe' ? 'Équipes' : 'Versus'}
-        </span>
-      )}
-      {game.status === 'pledged' && <PledgeBadge game={game} />}
-      {(game.status === 'wishlist' || game.status === 'watch') && <DealBadge game={game} />}
+      {game.myRating ? <StarRating value={game.myRating} size="sm" /> : null}
       {game.status !== 'owned' && game.status !== 'pledged' && game.priority === 1 && (
-        <span className="chip bg-red-500/10 text-red-700 dark:text-red-300">
-          <Icon name="torch" className="size-3.5" />
+        <span className={cx(chip, 'bg-red-500/10 text-red-700 dark:text-red-300')}>
+          <Icon name="torch" className="size-3" />
           Prioritaire
         </span>
       )}
-      {price != null && (
-        <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300">
-          {game.status === 'pledged' && game.pledge?.amount != null ? formatPledgeAmount(game.pledge) : formatPrice(price)}
+      {game.missingParts?.trim() && !footerShowsLoan && (
+        <span className={cx(chip, 'bg-amber-500/15 text-amber-700 dark:text-amber-300')} title={game.missingParts}>
+          <Icon name="warning" className="size-3" />
+          Incomplet
         </span>
       )}
-      {game.loanedTo?.trim() && (
-        <span className="chip bg-gold-400/20 text-gold-600 dark:text-gold-300">
-          <Icon name="key" className="size-3.5" />
-          {game.loanedTo}
-        </span>
-      )}
-      {game.missingParts?.trim() && (
-        <span className="chip bg-amber-500/15 text-amber-700 dark:text-amber-300">
-          <Icon name="warning" className="size-3.5" />
-          incomplet
-        </span>
-      )}
-      {exps.length > 0 && (
-        <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300" title="Boîtes et extensions possédées / suivies">
-          <Icon name="scroll" className="size-3.5" />
-          {exps.filter((e) => e.owned).length}/{exps.length}
-          {wanted > 0 && <span className="text-violet-600 dark:text-violet-300">· {wanted} souhaitée{wanted > 1 ? 's' : ''}</span>}
-        </span>
-      )}
-      {plays > 0 && (
-        <span className="chip bg-slate-500/10 text-slate-600 dark:text-slate-300">
-          <Icon name="calendar" className="size-3.5" />
-          {plays} partie{plays > 1 ? 's' : ''}
-        </span>
-      )}
-      {!isEnriched(game) && <span className="chip bg-sky-500/10 text-sky-700 dark:text-sky-300">à enrichir</span>}
-    </>
+      {!isEnriched(game) && <span className={cx(chip, 'bg-sky-500/10 text-sky-700 dark:text-sky-300')}>à enrichir</span>}
+    </div>
+  );
+}
+
+type Btn = { icon: IconName; label: string; title?: string; cls?: string; onClick?: () => void; href?: string };
+interface Footer {
+  tone: string;
+  main: ReactNode;
+  sub?: ReactNode;
+  btn?: Btn;
+}
+
+/** Bandeau « prochaine action » : l'info qui compte pour ce jeu + le bouton utile */
+function useFooter(game: Game): Footer {
+  const { family } = useSession();
+  const markOwned = useMarkOwned(game);
+  const save = (patch: Partial<Game>, msg: string, undo: Partial<Game>) => {
+    void updateGame(family.id, game.id, patch);
+    toast(msg, { label: 'Annuler', run: () => void updateGame(family.id, game.id, undo) });
+  };
+  const bought: Btn = { icon: 'shield', label: game.status === 'pledged' ? 'Reçu' : 'Acheté', title: 'Marquer comme possédé', onClick: markOwned };
+
+  if (game.status === 'pledged') {
+    const p = game.pledge ?? {};
+    const alert = pledgeAlerts([game])[0];
+    const amount = p.amount != null ? formatPledgeAmount(p) : null;
+    const delivery = [p.delivery ? `Livraison ${p.delivery}` : 'Livraison inconnue', p.platform, amount].filter(Boolean).join(' · ');
+    if (alert) {
+      return {
+        tone: alert.urgent ? 'bg-red-500/15' : 'bg-red-500/10',
+        main: (
+          <strong className="text-red-700 dark:text-red-300">
+            {alert.reason === 'moved' ? 'Adresse à refaire' : 'Adresse à confirmer'}
+            {alert.days != null && alert.days >= 0 ? ` · J-${alert.days}` : alert.days != null ? ' · verrouillée' : ''}
+          </strong>
+        ),
+        sub: [p.delivery ? `Livraison ${p.delivery}` : null, p.platform].filter(Boolean).join(' · ') || undefined,
+        btn: p.managerUrl
+          ? { icon: 'external', label: 'Mettre à jour', href: p.managerUrl, cls: 'bg-red-600 text-white' }
+          : { icon: 'check', label: 'Adresse OK', cls: 'bg-red-600 text-white', onClick: () => void savePledge(family.id, game, { addressOk: true }).then(() => toast('Adresse confirmée', { label: 'Annuler', run: () => void savePledge(family.id, game, { addressOk: p.addressOk }) })) },
+      };
+    }
+    return { tone: 'bg-orange-500/10', main: delivery, btn: bought };
+  }
+
+  if (game.status === 'owned') {
+    const exps = game.expansions ?? [];
+    const wanted = exps.filter((e) => e.wanted && !e.owned).length;
+    const boxes = exps.length ? `${exps.filter((e) => e.owned).length}/${exps.length} boîtes${wanted ? ` (+${wanted} souhaitée${wanted > 1 ? 's' : ''})` : ''}` : '';
+    if (game.loanedTo?.trim()) {
+      return {
+        tone: 'bg-gold-400/15',
+        main: <strong className="text-gold-600 dark:text-gold-300">Prêté à {game.loanedTo}</strong>,
+        sub: game.missingParts?.trim() ? <span className="text-amber-700 dark:text-amber-300">Incomplet : {game.missingParts}</span> : boxes,
+        btn: { icon: 'check', label: 'Rendu', title: 'Le jeu est revenu', onClick: () => save({ loanedTo: '' }, `« ${game.name} » rendu`, { loanedTo: game.loanedTo }) },
+      };
+    }
+    const n = playsCount(game);
+    const plays = game.plays ?? [];
+    return {
+      tone: 'bg-slate-500/5',
+      main: n ? `Joué ${agoFr(lastPlayed(game))}` : 'Jamais joué',
+      sub: [n ? `${n} partie${n > 1 ? 's' : ''}` : '', boxes].filter(Boolean).join(' · ') || undefined,
+      btn: {
+        icon: 'plus',
+        label: 'Partie',
+        title: "Noter une partie aujourd'hui",
+        onClick: () => save({ plays: [...plays, { id: newId(), date: today() }] }, `Partie notée (${game.name})`, { plays }),
+      },
+    };
+  }
+
+  // wishlist / à surveiller
+  const promo = bestPromo(game);
+  if (promo?.promo) {
+    return {
+      tone: 'bg-emerald-500/10',
+      main: (
+        <strong className="text-emerald-700 dark:text-emerald-300">
+          Promo −{promo.promo.pct} % : {euro(promo.price)}
+        </strong>
+      ),
+      sub: `chez ${SHOP_LABEL[promo.shop]} · au lieu de ${euro(promo.promo.from)}`,
+      btn: { icon: 'cart', label: 'Voir', title: promo.title, href: promo.url, cls: 'bg-emerald-600 text-white' },
+    };
+  }
+  const best = offersOf(game)[0];
+  if (best) {
+    return {
+      tone: 'bg-slate-500/5',
+      main: (
+        <a href={best.url} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline" title={best.title}>
+          {best.inStock === false ? 'En rupture : ' : 'À partir de '}
+          <strong className={best.inStock === false ? 'text-slate-500' : undefined}>{euro(best.price)}</strong>
+          <span className="text-slate-500"> chez {SHOP_LABEL[best.shop]}</span>
+        </a>
+      ),
+      btn: bought,
+    };
+  }
+  const price = relevantPrice(game);
+  return { tone: 'bg-slate-500/5', main: <span className="text-slate-500">{price != null ? `Prix visé ${formatPrice(price)}` : 'Pas encore trouvé en boutique'}</span>, btn: bought };
+}
+
+function FooterBar({ game }: { game: Game }) {
+  const f = useFooter(game);
+  const b = f.btn;
+  const cls = cx('btn shrink-0 px-2.5 py-1.5 text-xs', b?.cls ?? 'bg-slate-200/70 text-slate-800 hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700');
+  return (
+    <div className={cx('flex items-center gap-2 border-t border-slate-200/70 px-3 py-2 text-[13px] leading-snug dark:border-slate-800', f.tone)}>
+      <div className="min-w-0 flex-1">
+        <div className="truncate">{f.main}</div>
+        {f.sub && <div className="truncate text-xs text-slate-500 dark:text-slate-400">{f.sub}</div>}
+      </div>
+      {b?.href ? (
+        <a href={b.href} target="_blank" rel="noreferrer noopener" className={cls} title={b.title}>
+          <Icon name={b.icon} className="size-4" />
+          {b.label}
+        </a>
+      ) : b ? (
+        <button className={cls} onClick={b.onClick} title={b.title}>
+          <Icon name={b.icon} className="size-4" />
+          {b.label}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
 export default function GameCard({ game, showStatus }: { game: Game; showStatus: boolean }) {
-  const markOwned = useMarkOwned(game);
-
   return (
-    <li className="card flex items-stretch gap-3 p-2.5 transition active:scale-[.99]">
-      <Link to={`/jeu/${game.id}`} className="flex min-w-0 flex-1 items-start gap-3">
-        <Cover name={game.name} url={coverOf(game)} className="size-[72px] shrink-0 rounded-xl text-lg ring-1 ring-slate-900/5 dark:ring-white/5" />
+    <li className="card overflow-hidden">
+      <Link to={`/jeu/${game.id}`} className="flex gap-3 p-2.5 transition active:bg-slate-500/5">
+        <Cover name={game.name} url={coverOf(game)} className="size-16 shrink-0 rounded-xl text-lg ring-1 ring-slate-900/5 dark:ring-white/5" />
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 leading-snug font-semibold">{game.name}</h3>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            {game.myRating ? <StarRating value={game.myRating} size="sm" /> : null}
-            <Meta game={game} />
+          <div className="flex items-start gap-2">
+            <h3 className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold">{game.name}</h3>
+            {showStatus && (
+              <span className={cx('grid size-6 shrink-0 place-items-center rounded-full', STATUS_STYLE[game.status].active)} title={STATUS_LABEL[game.status]}>
+                <Icon name={STATUS_ICON[game.status]} className="size-3.5" />
+              </span>
+            )}
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
-            <Badges game={game} showStatus={showStatus} />
+          <div className="mt-1">
+            <Facts game={game} />
           </div>
+          <Chips game={game} footerShowsLoan={game.status === 'owned' && !!game.loanedTo?.trim()} />
         </div>
       </Link>
-      {game.status !== 'owned' && (
-        <div className="flex shrink-0 flex-col items-end justify-between gap-1.5">
-          <BestPrice game={game} />
-          <button className="btn-soft flex-col px-2.5 text-[11px] leading-tight" onClick={markOwned} title="Marquer comme possédé">
-            <Icon name="shield" className="size-5" />
-            {game.status === 'pledged' ? 'Reçu' : 'Acheté'}
-          </button>
-        </div>
-      )}
+      <FooterBar game={game} />
     </li>
   );
 }

@@ -28,3 +28,15 @@ export const today = () => {
 
 export const wantedOf = (games: Game[]) =>
   games.flatMap((g) => (g.expansions ?? []).filter((e) => e.wanted && !e.owned).map((e) => ({ game: g, exp: e })));
+
+/** « aujourd'hui », « il y a 3 j », « il y a 2 sem. », « il y a 4 mois », « il y a 2 ans » */
+export function agoFr(d?: string, now = Date.now()) {
+  if (!d) return '';
+  const n = Math.round((now - new Date(`${d}T12:00:00`).getTime()) / 86_400_000);
+  if (n < 1) return "aujourd'hui";
+  if (n === 1) return 'hier';
+  if (n < 14) return `il y a ${n} j`;
+  if (n < 60) return `il y a ${Math.round(n / 7)} sem.`;
+  if (n < 730) return `il y a ${Math.round(n / 30)} mois`;
+  return `il y a ${Math.round(n / 365)} ans`;
+}
