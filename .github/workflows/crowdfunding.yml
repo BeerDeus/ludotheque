@@ -56,3 +56,22 @@ jobs:
       - name: Écrire dans Firestore
         if: env.MODE == 'apply'
         run: node scripts/games.mjs crowdfunding apply crowdfunding/campaigns.json
+
+  # notification « veille à jour » tout de suite après l'écriture (même groupe que le workflow Notifications)
+  notify:
+    needs: run
+    if: github.event_name == 'push' || inputs.mode == 'apply'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: notify
+      cancel-in-progress: false
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/notify.mjs

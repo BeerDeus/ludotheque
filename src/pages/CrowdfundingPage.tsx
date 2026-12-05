@@ -666,6 +666,14 @@ export default function CrowdfundingPage() {
             <Icon name="chest" className="size-4 shrink-0 text-accent-600 dark:text-accent-400" />
             <span className="min-w-0 flex-1 truncate">
               {scanned ? `Veille du ${scanned.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Pas encore de veille'}
+              {meta?.lastDiff && (meta.lastDiff.added.length > 0 || meta.lastDiff.removed.length > 0) && (
+                <>
+                  {' · '}
+                  <span title={[meta.lastDiff.added.length ? `Ajoutés : ${meta.lastDiff.added.join(', ')}` : '', meta.lastDiff.removed.length ? `Retirés : ${meta.lastDiff.removed.join(', ')}` : ''].filter(Boolean).join('\n')}>
+                    <strong className="text-emerald-700 dark:text-emerald-400">+{meta.lastDiff.added.length}</strong> / −{meta.lastDiff.removed.length}
+                  </span>
+                </>
+              )}
               {' · '}
               {campaigns.length} campagnes
               {favorites > 0 && (
@@ -685,6 +693,20 @@ export default function CrowdfundingPage() {
                 Sélection faite par Claude dans l’esprit de <strong>{(meta?.criteria?.length ? meta.criteria : ['Destinies', 'Aeon’s End', 'Gloomhaven']).join(', ')}</strong>. Le
                 badge <strong>Exclusivités</strong> signale ce qui risque d’être introuvable après la campagne.
               </p>
+              {meta?.lastDiff && (meta.lastDiff.added.length > 0 || meta.lastDiff.removed.length > 0) && (
+                <p className="mt-1">
+                  {meta.lastDiff.added.length > 0 && (
+                    <>
+                      <strong>Ajoutés</strong> : {meta.lastDiff.added.join(', ')}.{' '}
+                    </>
+                  )}
+                  {meta.lastDiff.removed.length > 0 && (
+                    <>
+                      <strong>Retirés</strong> : {meta.lastDiff.removed.join(', ')}.
+                    </>
+                  )}
+                </p>
+              )}
               {meta?.note && <p className="mt-1">{meta.note}</p>}
               {meta?.platforms?.length ? <p className="mt-1 text-slate-500">Sources : {meta.platforms.join(', ')}</p> : null}
             </div>

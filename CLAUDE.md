@@ -232,8 +232,13 @@ Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, ap
 5. Renseigner `verified: { at, checks: [quoi + source], unverified: [ce qui reste à confirmer] }` — affiché dans l'app.
 6. Écrire `crowdfunding/campaigns.json` (snapshot complet : une campagne absente est supprimée de Firestore).
    Garder les terminées ~1 mois (`ended`, ou `late` si late pledge ouvert), puis les retirer.
-7. `node scripts/lib/crowdfunding.test.mjs` (valide aussi le fichier) → commit + push → workflow « Crowdfunding »
-   (`apply`) : upsert, suppression, images. Vérifier le run (`✓ <nom>`). Pas de redéploiement de l'app.
+7. `node scripts/lib/crowdfunding.test.mjs` (valide aussi le fichier) → commit + push **sur la branche par défaut**
+   (la veille suivante part de ce fichier) → workflow « Crowdfunding » (`apply`) : upsert, suppression, images, bilan
+   (`_scan.lastDiff` : ajoutés / retirés / nouveaux coups de cœur) puis notification push « Veille crowdfunding à jour ».
+   Vérifier le run (`✓ <nom>`, ligne `Bilan :`). Pas de redéploiement de l'app.
+
+**Tâche planifiée** « Veille crowdfunding » (Claude Code, le 1er et le 15 de chaque mois) : lance cette procédure dans une
+nouvelle session. Modifiable / désactivable depuis claude.ai/code (tâches planifiées).
 8. Récap à l'utilisateur : tableau nom / plateforme / fin / prix d'entrée / VF / exclusivités, + coups de cœur probables.
 
 ### Format de `crowdfunding/campaigns.json`
@@ -276,8 +281,9 @@ PWA : `public/push-sw.js` (importé par le service worker Workbox) affiche les n
 depuis le menu ☰ > Notifications (iPhone : uniquement l'app installée sur l'écran d'accueil) → `users/{uid}/pushSubs/{id}`.
 Clés VAPID créées par la CI au premier lancement : privée dans `config/push` (admin), publique dans `pushConfig/public`.
 
-Workflow **Notifications** (`scripts/notify.mjs`, toutes les heures ; `mode=dry` simulation, `mode=test` test) —
-**surveille et alerte seulement, ne modifie aucune fiche** :
+Workflow **Notifications** (`scripts/notify.mjs`, toutes les heures + juste après chaque veille ; `mode=dry` simulation,
+`mode=test` test) — **surveille et alerte seulement, ne modifie aucune fiche** :
+- veille crowdfunding à jour : « X nouveaux jeux (dont coup de cœur : …) · Y retirés · Z en cours » ;
 - fin de campagne d'un coup de cœur (`fit: 3`) ou d'un jeu suivi par la famille : J-7, J-3, J-1 (date de la plateforme) ;
 - date de fin modifiée sur la plateforme → notification + ligne `⚠` dans les logs (à revérifier lors de la veille) ;
 - pledges : nouvelle actualité (Kickstarter : flux `posts.atom`, détection « verrouillage des adresses » / « pledge

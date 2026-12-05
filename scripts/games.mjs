@@ -675,6 +675,17 @@ const commands = {
       await d.ref.delete();
       console.log(`− ${d.data().name ?? id} (retiré)`);
     }
+    // bilan de la veille (notification « veille à jour » envoyée par scripts/notify.mjs)
+    const before = new Set([...existing.keys()].filter((id) => id !== CF_META_ID));
+    const added = list.filter((c) => !before.has(c.id));
+    const removed = [...before].filter((id) => !ids.includes(id)).map((id) => existing.get(id).data().name ?? id);
+    const lastDiff = {
+      at: feed.scannedAt ?? new Date(now).toISOString().slice(0, 10),
+      added: added.map((c) => c.name),
+      favorites: added.filter((c) => c.fit === 3).map((c) => c.name),
+      removed,
+    };
+    console.log(`Bilan : +${lastDiff.added.length} (${lastDiff.added.join(', ') || '—'}) · −${removed.length} (${removed.join(', ') || '—'})`);
     const endOf = (e) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(e) ? `${e}T23:59:59` : e).getTime();
     const live = list.filter((c) => c.status === 'live' && (!c.endsAt || endOf(c.endsAt) >= now)).length;
     await col.doc(CF_META_ID).set({
@@ -684,6 +695,7 @@ const commands = {
       note: feed.note ?? FieldValue.delete(),
       live,
       count: list.length,
+      lastDiff,
       refreshedAt: FieldValue.delete(),
       radar: FieldValue.delete(),
     }, { merge: true });

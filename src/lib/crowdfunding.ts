@@ -97,6 +97,8 @@ export interface ScanMeta {
   platforms?: string[];
   note?: string;
   live?: number;
+  /** bilan de la dernière veille */
+  lastDiff?: { at: string; added: string[]; removed: string[]; favorites: string[] };
 }
 
 export const META_ID = '_scan';

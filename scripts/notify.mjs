@@ -2,6 +2,7 @@
 // Notifications push (workflow « Notifications », toutes les heures). Surveille et ALERTE seulement :
 // ne modifie jamais les fiches (la vérification du contenu reste faite par Claude pendant la veille).
 //
+// - Veille crowdfunding à jour : X nouveaux jeux, Y retirés (bilan de « crowdfunding apply »)
 // - Fin de campagne d'un coup de cœur (fit 3) ou d'un jeu suivi par la famille : J-7, J-3, J-1
 // - Date de fin modifiée sur la plateforme (campagne prolongée…) pour un jeu suivi / coup de cœur
 // - Pledges : nouvelle actualité (Kickstarter : flux Atom, titre + texte → détection « adresse / pledge manager » ;
@@ -136,6 +137,20 @@ async function liveOf(url) {
     liveCache.set(k, v);
   }
   return liveCache.get(k);
+}
+
+// ---------- 0. veille crowdfunding à jour (bilan écrit par « crowdfunding apply ») ----------
+const scan = (await db.doc('crowdfunding/_scan').get()).data();
+const diff = scan?.lastDiff;
+if (diff?.at && !wasSent(`scan:${diff.at}`)) {
+  markSent(`scan:${diff.at}`);
+  const n = (k) => diff[k]?.length ?? 0;
+  const parts = [
+    n('added') ? `${n('added')} nouveau${n('added') > 1 ? 'x' : ''} jeu${n('added') > 1 ? 'x' : ''}${n('favorites') ? ` (dont coup de cœur : ${diff.favorites.join(', ')})` : ''}` : 'aucun nouveau jeu',
+    n('removed') ? `${n('removed')} retiré${n('removed') > 1 ? 's' : ''}` : null,
+    scan.live != null ? `${scan.live} en cours` : null,
+  ].filter(Boolean);
+  await send(subs, { title: '🎲 Veille crowdfunding à jour', body: parts.join(' · '), url: '/crowdfunding', tag: 'scan' });
 }
 
 // ---------- 1. fins de campagne + date modifiée ----------
