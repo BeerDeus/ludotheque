@@ -1,5 +1,5 @@
 {
-  "scannedAt": "2026-12-04",
+  "scannedAt": "2026-12-05",
   "criteria": [
     "Destinies",
     "Aeon's End",
@@ -53,9 +53,9 @@
         }
       ],
       "delivery": "mars 2028",
-      "funded": 2441,
-      "backers": 4432,
-      "raised": "1 220 326 €",
+      "funded": 2443,
+      "backers": 4438,
+      "raised": "1 221 379 €",
       "french": "yes",
       "frenchNote": "Awaken Realms annonce le jeu en anglais, espagnol, allemand, polonais et français (langue au choix dans le pledge). BGG ne liste encore qu'une version anglaise : normal avant production.",
       "exclusives": "- Gros all-in « **Mayhem in Firstlight** » (tout le contenu du jour 1 + extras) : chez Awaken Realms, une partie des stretch goals et extensions reste souvent réservée à la campagne → **à vérifier** avant de se contenter d'une future version boutique.\n- Stretch goal déjà débloqué : Grand Heist supplémentaire « Stuck in the Past ».",
@@ -72,7 +72,7 @@
       "bggId": 465820,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "dates, contributeurs, montant (API publique Gamefound)",
           "joueurs, langues (API BGG (versions/langues))",
@@ -118,7 +118,7 @@
       "bggId": 456572,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "dates, contributeurs, montant (API publique Gamefound)",
           "image officielle (vue)"
@@ -186,7 +186,7 @@
       "playersMax": 1,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "fin, contributeurs, montant (Kickstarter (stats + widget officiel))",
           "1 joueur, poids 2,5, note 8,1 (113 votes), anglais seul (API BGG (versions/langues))",
@@ -253,7 +253,7 @@
       "bggId": 473249,
       "theme": "western",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "dates, contributeurs, montant (API publique Gamefound)",
           "joueurs 1–6, langues : anglais seul (API BGG (versions/langues))"
@@ -323,7 +323,7 @@
       "ageMin": 12,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "campagne réussie, 1 327 contributeurs, 143 310 levés (Kickstarter (stats + widget officiel))",
           "1–4 j, 90 min, 12+, anglais seul (API BGG (versions/langues))",
@@ -342,7 +342,7 @@
       "platform": "gamefound",
       "url": "https://gamefound.com/en/projects/indie-boards-and-cards/heroes-of-gravehold",
       "status": "late",
-      "endsAt": "2026-11-25T00:39:38Z",
+      "endsAt": "2026-11-25T00:39:38.573Z",
       "summary": "**Dungeon crawler / boss battler coopératif dans l'univers d'Aeon's End** : on incarne les mages de la Brèche, on descend de la surface vers l'ancienne Gravehold à travers pièges et trésors, en affrontant les sbires des Sans-Nom jusqu'à la Némésis. Présenté comme une campagne d'aventure.",
       "why": "**Le croisement parfait de deux de tes coups de cœur** : l'univers, les mages et les Némésis d'*Aeon's End* dans un format campagne/dungeon crawler à la *Gloomhaven*. Campagne close, précommandes encore possibles via Gamefound.",
       "similarTo": [
@@ -375,7 +375,7 @@
       "funded": 1270,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "dates, contributeurs, montant (API publique Gamefound)",
           "1–4 j, 90 min, 13+, anglais seul (API BGG (versions/langues))",
@@ -415,7 +415,7 @@
         "https://forum.cwowd.com/t/depths-of-cadwallon-par-monolith-2026/81071"
       ],
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement, 7 355 abonnés (API publique Gamefound)",
           "2–5 j, édition anglais/français Monolith (API BGG (versions/langues))",
@@ -460,7 +460,7 @@
       "bggId": 405279,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement publiée, 41 520 abonnés (API publique Gamefound)",
           "1–4 j, 14+, anglais seul (API BGG (versions/langues))",
@@ -503,7 +503,7 @@
         "https://www.triskeliongames.com/about-the-game"
       ],
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement, 4 943 abonnés (API publique Gamefound)",
           "1–4 j, 14+, anglais seul (API BGG (versions/langues))",
@@ -544,7 +544,7 @@
         "https://boardgamegeek.com/boardgame/415982"
       ],
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement, 4 660 abonnés (API publique Gamefound)",
           "1–4 j, 180 min, 14+, anglais seul (API BGG (versions/langues))",
@@ -585,7 +585,7 @@
         "https://boardgamegeek.com/boardgame/261393"
       ],
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement, 6 400 abonnés (API publique Gamefound)",
           "1ʳᵉ édition : 1–6 j, poids 4,5, note 8,6 (986 votes), anglais/espagnol (API BGG (versions/langues))",
@@ -625,7 +625,7 @@
         "https://ixbt.games/en/news/2026/10/21/assassins-creed-shadows-obzavedetsia-nastolnoi-takticeskoi-igroi-s-mexanikoi-stelsa.html"
       ],
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement, 4 152 abonnés, description officielle (API publique Gamefound)",
           "image officielle (vue)"
@@ -668,7 +668,7 @@
       "ageMin": 10,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "1–4 j, 90 min, 10+, poids 3,5, anglais seul (API BGG (versions/langues))",
           "image de couverture (vue)"
@@ -704,7 +704,7 @@
         "https://gamefound.com/projects/frontier-games/valhalla-waits"
       ],
       "verified": {
-        "at": "2026-12-04",
+        "at": "2026-12-05",
         "checks": [
           "page de prélancement, 1 954 abonnés, description officielle (API publique Gamefound)",
           "image officielle (vue)"
