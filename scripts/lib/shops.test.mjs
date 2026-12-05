@@ -7,10 +7,10 @@ test('Philibert : prix barré, occasion', () => {
   <a class="h6 mb-0 product-card__title stretched-link d-block" href="/fr/x/1-frosthaven.html">Frosthaven - Occasion</a>
   <p class="product-card__price text-large color-status-error">183,96€</p><p class="product-card__price--old text-line-through">229,95€</p></div>
   <div class="product-card shadow-light product-card--full" data-pid="2"><a class="h6 mb-0 product-card__title stretched-link d-block" href="/fr/matagot/62922-aeon-s-end.html">Aeon&#039;s End</a>
-  <p class="product-card__price text-large color-text">48,50€</p><button class="product-card__button product-card__button--oos"></button></div>`;
+  <p class="product-card__price text-large color-text">48,50€</p><div class="product-card__button product-card__button--oos ml-auto"></div></div>`;
   const [used, ok] = SHOPS.philibert.parse(html);
   assert.deepEqual([used.used, used.price, used.regular], [true, 183.96, 229.95]);
-  assert.deepEqual(ok, { title: "Aeon's End", url: 'https://www.philibertnet.com/fr/matagot/62922-aeon-s-end.html', price: 48.5, regular: undefined, inStock: false, used: false });
+  assert.deepEqual(ok, { title: "Aeon's End", url: 'https://www.philibertnet.com/fr/matagot/62922-aeon-s-end.html', price: 48.5, regular: undefined, used: false });
 });
 
 test('BCD : HTML minifié avec promo', () => {

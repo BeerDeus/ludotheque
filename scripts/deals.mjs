@@ -23,7 +23,8 @@ async function offersFor(name, opts = {}) {
   const out = [];
   for (const key of Object.keys(SHOPS)) {
     try {
-      const offer = bestOffer(await searchShop(key, name), name, opts);
+      const items = await searchShop(key, name).catch(async () => (await sleep(5000), searchShop(key, name))); // 1 nouvelle tentative
+      const offer = bestOffer(items, name, opts);
       if (offer) out.push({ shop: key, ...offer });
     } catch (e) {
       console.log(`  · ${SHOPS[key].label} : ${e.message}`);
@@ -33,7 +34,7 @@ async function offersFor(name, opts = {}) {
   return out;
 }
 
-const fmt = (o) => `${SHOPS[o.shop].label} ${o.price} €${o.regular ? ` (au lieu de ${o.regular} €)` : ''}${o.inStock ? '' : ' — rupture'} · ${o.title}`;
+const fmt = (o) => `${SHOPS[o.shop].label} ${o.price} €${o.regular ? ` (au lieu de ${o.regular} €)` : ''}${o.inStock === false ? ' — rupture' : ''} · ${o.title}`;
 
 if (nameArg) {
   for (const o of await offersFor(nameArg)) console.log(fmt(o), '\n   ', o.url);
@@ -85,8 +86,8 @@ for (const fam of (await db.collection('families').get()).docs) {
     checked++;
     for (const o of offers) console.log(`  ${o.promo ? '🏷️ ' : ''}${fmt(o)}`);
 
-    // promos en stock : une notification par boutique et par prix
-    for (const o of offers.filter((x) => x.promo && x.inStock)) {
+    // promos (sauf rupture certaine) : une notification par boutique et par prix
+    for (const o of offers.filter((x) => x.promo && x.inStock !== false)) {
       promos++;
       const k = `${fam.id}:${doc.id}:${o.shop}:${o.price}`;
       if (sentKeys[k]) continue;

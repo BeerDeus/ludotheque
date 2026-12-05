@@ -18,7 +18,7 @@ export default function DealsPanel({ game }: { game: Game }) {
     void updateGame(family.id, game.id, { dealsIgnore: [...ignored, url] });
     toast('Produit masqué : il ne sera plus proposé pour ce jeu', { label: 'Annuler', run: () => void updateGame(family.id, game.id, { dealsIgnore: prev ?? [] }) });
   };
-  const promo = offers.some((o) => o.promo && o.inStock);
+  const promo = offers.some((o) => o.promo && o.inStock !== false);
 
   return (
     <section className={cx('card flex flex-col gap-2 p-4', promo ? 'border-emerald-500/50' : 'border-slate-500/20')}>
@@ -34,7 +34,7 @@ export default function DealsPanel({ game }: { game: Game }) {
       ) : (
         <ul className="flex flex-col divide-y divide-slate-200 dark:divide-slate-800">
           {offers.map((o) => (
-            <li key={o.url} className={cx('flex items-center gap-2 py-2', !o.inStock && 'opacity-60')}>
+            <li key={o.url} className={cx('flex items-center gap-2 py-2', o.inStock === false && 'opacity-60')}>
               <a href={o.url} target="_blank" rel="noreferrer noopener" className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
@@ -44,7 +44,7 @@ export default function DealsPanel({ game }: { game: Game }) {
                         {o.promo.kind === 'shop' ? `Promo −${o.promo.pct} %` : `Baisse −${o.promo.pct} %`}
                       </span>
                     )}
-                    {!o.inStock && <span className="chip bg-slate-500/10 text-slate-500">Rupture</span>}
+                    {o.inStock === false && <span className="chip bg-slate-500/10 text-slate-500">Rupture</span>}
                   </span>
                   <span className="block truncate text-xs text-slate-500">{o.title}</span>
                 </span>

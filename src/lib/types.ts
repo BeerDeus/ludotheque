@@ -129,7 +129,8 @@ export interface DealOffer {
   price: number;
   /** prix barré affiché par la boutique */
   regular?: number;
-  inStock: boolean;
+  /** absent = inconnu (Philibert : stock chargé en JavaScript) */
+  inStock?: boolean;
   /** promo : prix barré (shop) ou baisse ≥ 5 % depuis le relevé précédent (drop) */
   promo?: { from: number; pct: number; kind: 'shop' | 'drop' };
   /** ISO : début de la promo */

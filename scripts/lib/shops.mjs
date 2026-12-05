@@ -1,5 +1,5 @@
 // Veille promos : recherche d'un jeu dans les boutiques FR (pages de recherche publiques, une requête par boutique)
-// → offres { shop, title, url, price, regular?, inStock }. Fonctions de parsing pures (testées sur des extraits HTML).
+// → offres { shop, title, url, price, regular?, inStock? } (inStock absent = inconnu). Fonctions de parsing pures (testées sur des extraits HTML).
 // Play-in : résultats chargés en JavaScript côté navigateur → non pris en charge.
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -34,7 +34,7 @@ export const SHOPS = {
           url: abs('https://www.philibertnet.com', pick(b, /class="[^"]*product-card__title[^"]*"[^>]*href="([^"]+)"/) ?? pick(b, /href="([^"]+)"[^>]*class="[^"]*product-card__title/)),
           price: euros(pick(b, /class="product-card__price [^"]*"[^>]*>([^<]*)</)),
           regular: euros(pick(b, /class="product-card__price--old[^"]*"[^>]*>([^<]*)</)),
-          inStock: !/product-card__button--oos/.test(b),
+          // stock chargé en JavaScript après coup : inconnu depuis la recherche
           used: /bg-badge-secondhand|Occasion<\/span>/.test(b),
         }));
     },
@@ -140,7 +140,7 @@ export function bestOffer(items, name, { ignore = [], publisher } = {}) {
   for (const it of items) {
     if (!it.title || !it.url || !(it.price > 0) || it.used || ignore.includes(it.url)) continue;
     const score = matchScore(name, it.title, publisher);
-    if (score > 0 && (!best || score > best.score || (score === best.score && it.inStock && !best.inStock))) best = { ...it, score };
+    if (score > 0 && (!best || score > best.score || (score === best.score && it.inStock !== false && best.inStock === false))) best = { ...it, score };
   }
   if (!best) return null;
   const { score, used, ...offer } = best;

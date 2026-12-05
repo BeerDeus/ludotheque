@@ -7,10 +7,10 @@ export const euro = (n: number) => new Intl.NumberFormat('fr-FR', { style: 'curr
 
 /** offres visibles (hors « pas le bon produit »), la moins chère d'abord, ruptures en dernier */
 export const offersOf = (g: Game) =>
-  [...(g.deals?.offers ?? [])].filter((o) => !g.dealsIgnore?.includes(o.url)).sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price);
+  [...(g.deals?.offers ?? [])].filter((o) => !g.dealsIgnore?.includes(o.url)).sort((a, b) => Number(b.inStock !== false) - Number(a.inStock !== false) || a.price - b.price);
 
 /** meilleure promo en stock (pour le badge de la carte) */
 export const bestPromo = (g: Game) =>
   offersOf(g)
-    .filter((o) => o.promo && o.inStock)
+    .filter((o) => o.promo && o.inStock !== false)
     .sort((a, b) => (b.promo?.pct ?? 0) - (a.promo?.pct ?? 0))[0];
