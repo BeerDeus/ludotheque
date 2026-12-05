@@ -7,7 +7,7 @@ import { toast } from '../lib/toast';
 import { LEVEL_LABEL, MODE_LABEL, STATUS_LABEL, type Game } from '../lib/types';
 import { STATUS_STYLE, cx } from '../lib/ui';
 import { formatPledgeAmount, pledgeAlerts } from '../lib/pledge';
-import { SHOP_LABEL, bestPromo, euro } from '../lib/deals';
+import { SHOP_LABEL, bestPromo, euro, offersOf } from '../lib/deals';
 import Cover from './Cover';
 import { MODE_ICON, STATUS_ICON } from '../lib/icons';
 import Icon, { type IconName } from './Icon';
@@ -40,6 +40,27 @@ function PledgeBadge({ game }: { game: Game }) {
         </span>
       )}
     </>
+  );
+}
+
+/** Prix le plus bas relevé en boutique (en stock en priorité), coin supérieur droit de la carte */
+function BestPrice({ game }: { game: Game }) {
+  const o = offersOf(game)[0];
+  if (!o) return <span />;
+  return (
+    <a
+      href={o.url}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="flex flex-col items-end leading-tight"
+      title={`${o.title} chez ${SHOP_LABEL[o.shop]}${o.inStock === false ? ' (rupture)' : ''}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className={cx('text-sm font-bold tabular-nums', o.promo ? 'text-emerald-700 dark:text-emerald-400' : o.inStock === false ? 'text-slate-400' : 'text-slate-800 dark:text-slate-100')}>
+        {euro(o.price)}
+      </span>
+      <span className="text-[10px] text-slate-500">{o.inStock === false ? 'rupture' : SHOP_LABEL[o.shop]}</span>
+    </a>
   );
 }
 
@@ -162,10 +183,13 @@ export default function GameCard({ game, showStatus }: { game: Game; showStatus:
         </div>
       </Link>
       {game.status !== 'owned' && (
-        <button className="btn-soft shrink-0 flex-col self-center px-2.5 text-[11px] leading-tight" onClick={markOwned} title="Marquer comme possédé">
-          <Icon name="shield" className="size-5" />
-          {game.status === 'pledged' ? 'Reçu' : 'Acheté'}
-        </button>
+        <div className="flex shrink-0 flex-col items-end justify-between gap-1.5">
+          <BestPrice game={game} />
+          <button className="btn-soft flex-col px-2.5 text-[11px] leading-tight" onClick={markOwned} title="Marquer comme possédé">
+            <Icon name="shield" className="size-5" />
+            {game.status === 'pledged' ? 'Reçu' : 'Acheté'}
+          </button>
+        </div>
       )}
     </li>
   );
