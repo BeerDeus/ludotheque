@@ -19,7 +19,8 @@ families/{fid}/members/{uid}     { role: 'owner'|'member', code, email, displayN
 families/{fid}/games/{gid}       jeu (schéma ci-dessous)
 invites/{code}                   { familyId, createdBy, createdAt }
 crowdfunding/{id}                campagne de financement participatif (global, CI) — voir « Veille crowdfunding »
-crowdfunding/_scan               { scannedAt, criteria, platforms, note?, live, count }
+crowdfunding/_scan               { scannedAt, criteria, platforms, note?, live, count, lastDiff }
+families/{fid}/cfRanks/{cid}     { fit: 1–4, name, note?, updatedAt } rang choisi par la famille pour une campagne (4 = Giga fan)
 ```
 
 Règles : `firestore.rules` (accès aux jeux = membres de la famille). Déploiement des règles : `npm run rules:deploy` (compte de service) ou `npx firebase-tools deploy --only firestore:rules`.
@@ -195,6 +196,26 @@ Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, ap
 **Thèmes (règle utilisateur)** : **médiéval / fantasy en priorité**, pirates à la limite ; **jamais l'époque actuelle**
 (contemporain) ; **pas de futuriste / SF / cyberpunk**. Autres époques (western, 1920…) : `fit: 1` au mieux, signalé dans `why`.
 
+### Rangs de l'utilisateur (Giga fan, coups de cœur choisis)
+
+Dans l'app (fiche d'une campagne → « Ton rang »), la famille peut remplacer le `fit` de Claude : 1 À surveiller,
+2 Bon candidat, 3 Coup de cœur, **4 Giga fan** (épinglé en haut, notifications renforcées), avec une **note libre**
+(« Fan de l'univers Diablo + jeu coop »). Stocké dans `families/{fid}/cfRanks/{campaignId}` — **jamais** dans
+`campaigns.json` : `fit` reste l'avis de Claude, le rang utilisateur prime à l'affichage et pour les notifications.
+Lecture : workflow `firebase-admin` → `cf-ranks` (ou `node scripts/games.mjs crowdfunding ranks` en local), lignes
+entre `LUDO_RANKS_BEGIN` / `LUDO_RANKS_END` → `tr -d '\n' | base64 -d | gunzip` →
+`[{ family, id, name, fit, claudeFit, note, inFile }]`.
+
+**Utilisation pendant la veille (règle utilisateur)** :
+- notes + jeux Giga fan / Coup de cœur = **critères de recherche supplémentaires** (univers, licence, éditeur,
+  mécaniques) : chercher activement les campagnes qui y répondent (ex. note « univers Diablo » → autres jeux de la
+  licence, extensions) et s'en servir pour **affiner le `fit`** des nouvelles campagnes (le citer dans `why`) ;
+- un rang **baissé** par l'utilisateur (rang < `claudeFit`) ou une note négative = signal à éviter pour les suivantes ;
+- campagne **Giga fan** : revérifier à chaque veille date de lancement, pledges, VF, exclusivités, livraison (chaque
+  champ modifié est notifié) ; ne pas la retirer du fichier tant qu'un late pledge / pledge manager est ouvert
+  (sinon au plus tôt 3 mois après la fin) ;
+- ne pas recopier `fit: 4` dans le fichier (rang réservé à l'utilisateur ; `validateCampaign` n'accepte que 1–3).
+
 ### Outils de vérification (lecture seule)
 
 - `node scripts/crowdfunding-check.mjs` : compare chaque fiche du fichier aux plateformes et liste les écarts (`≠`)
@@ -215,7 +236,8 @@ Retenir : coop / solo, narratif, campagne, dungeon crawler, deckbuilder coop, ap
 
 ### Procédure
 
-1. Lire `crowdfunding/campaigns.json` (veille précédente) ; `node scripts/crowdfunding-check.mjs` pour les écarts.
+1. Lire `crowdfunding/campaigns.json` (veille précédente) ; `node scripts/crowdfunding-check.mjs` pour les écarts ;
+   lire les rangs de l'utilisateur (workflow `firebase-admin` → `cf-ranks`, voir ci-dessus) et en tirer les critères.
 2. Chercher les campagnes **en cours**, **à venir** et **late pledge** récents :
    - `node scripts/crowdfunding-check.mjs --radar` (Gamefound complet) ;
    - Kickstarter (pas d'API de liste) : `https://playednow.com/crowdfunding?sort=ending&lang=en&platform=kickstarter`
@@ -275,6 +297,10 @@ nouvelle session. Modifiable / désactivable depuis claude.ai/code (tâches plan
 }
 ```
 
+Posé par `crowdfunding apply` (ne pas l'écrire) : `lastChange: { at, fields }` sur chaque campagne dont un champ suivi
+a changé (dates, statut, pledges, VF, exclusivités, livraison, infos de jeu, description ; pas les chiffres de
+financement) + `_scan.lastDiff.changed` — affiché « Mis à jour le … » dans l'app et notifié aux Giga fan.
+
 ## Notifications push
 
 PWA : `public/push-sw.js` (importé par le service worker Workbox) affiche les notifications. Abonnement par appareil
@@ -284,7 +310,11 @@ Clés VAPID créées par la CI au premier lancement : privée dans `config/push`
 Workflow **Notifications** (`scripts/notify.mjs`, toutes les heures + juste après chaque veille ; `mode=dry` simulation,
 `mode=test` test) — **surveille et alerte seulement, ne modifie aucune fiche** :
 - veille crowdfunding à jour : « X nouveaux jeux (dont coup de cœur : …) · Y retirés · Z en cours » ;
-- fin de campagne d'un coup de cœur (`fit: 3`) ou d'un jeu suivi par la famille : J-7, J-3, J-1 (date de la plateforme) ;
+- fin de campagne d'un coup de cœur (rang ≥ 3, celui de la famille sinon celui de Claude) ou d'un jeu suivi : J-7, J-3, J-1
+  (date de la plateforme) ; jamais pour un jeu déjà pledgé ;
+- **Giga fan** (rang 4) : date de lancement annoncée / modifiée (Gamefound : liste « à venir »), veille du lancement,
+  « c'est lancé », chaque actualité de l'éditeur (KS `posts.atom`, Gamefound `updateCount`), fin J-14/J-7/J-3/J-1/H-6
+  (sauf si pledgé), fiche modifiée lors de la veille (`lastDiff.changed` → libellés « pledges, VF… ») ;
 - date de fin modifiée sur la plateforme → notification + ligne `⚠` dans les logs (à revérifier lors de la veille) ;
 - pledges : nouvelle actualité (Kickstarter : flux `posts.atom`, détection « verrouillage des adresses » / « pledge
   manager » ; Gamefound : `updateCount`), verrouillage des adresses J-30/J-7/J-1 si non confirmée, adresse à refaire (hebdo).

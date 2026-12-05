@@ -13,7 +13,7 @@ import { getSecurityRules } from 'firebase-admin/security-rules';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { findGame, things, toGamePatch } from './lib/bgg.mjs';
 import { bytesFromPages, coverFromPages, toDataUrl, wikipediaImage } from './lib/covers.mjs';
-import { CF_META_ID, campaignImage, validateCampaign } from './lib/crowdfunding.mjs';
+import { CF_META_ID, campaignImage, changedFields, validateCampaign } from './lib/crowdfunding.mjs';
 
 const USAGE = `Usage: node scripts/games.mjs <commande> [args] [--family <fid>]
 
@@ -40,6 +40,7 @@ Crowdfunding (veille, collection globale crowdfunding/*)
                               upsert, suppression des absentes, image (imagePages). Aucune donnée modifiée par script.
                               Vérifications : node scripts/crowdfunding-check.mjs (outil de Claude, cf. CLAUDE.md)
   crowdfunding list           Campagnes en base (sans les images)
+  crowdfunding ranks          Rangs choisis par les familles (Giga fan, coups de cœur…) + note « pourquoi »
 
 Familles / accès
   families                    Liste des familles (id, nom, membres, nb de jeux)
@@ -70,6 +71,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--all') flags.all = true;
   else if (a === '--force') flags.force = true;
   else if (a === '--reset') flags.reset = true;
+  else if (a === '--b64') flags.b64 = true;
   else if (a === '--applied') flags.applied = argv[++i];
   else if (a === '-h' || a === '--help') flags.help = true;
   else pos.push(a);
@@ -633,7 +635,30 @@ const commands = {
       }));
       return;
     }
-    if (sub !== 'apply' || !file) die('crowdfunding apply <fichier> | crowdfunding list');
+    if (sub === 'ranks') {
+      // rangs choisis par les familles (+ note « pourquoi ») : critères pour la veille suivante
+      const camps = new Map((await col.get()).docs.map((d) => [d.id, d.data()]));
+      const snap = await db.collectionGroup('cfRanks').get();
+      const ranks = snap.docs
+        .map((d) => ({
+          family: d.ref.parent.parent.id,
+          id: d.id,
+          name: d.data().name ?? camps.get(d.id)?.name,
+          fit: d.data().fit,
+          claudeFit: camps.get(d.id)?.fit,
+          note: d.data().note,
+          inFile: camps.has(d.id),
+        }))
+        .sort((a, b) => b.fit - a.fit);
+      if (!flags.b64) return out(ranks);
+      // logs CI : base64 (GitHub masque les accolades à cause du secret JSON)
+      const b64 = gzipSync(JSON.stringify(ranks)).toString('base64');
+      console.log(`LUDO_RANKS_BEGIN count=${ranks.length}`);
+      for (let i = 0; i < b64.length; i += 2000) console.log(b64.slice(i, i + 2000));
+      console.log('LUDO_RANKS_END');
+      return;
+    }
+    if (sub !== 'apply' || !file) die('crowdfunding apply <fichier> | crowdfunding list | crowdfunding ranks');
     const feed = readJson(`@${file}`);
     const list = feed.campaigns ?? [];
     const errors = list.flatMap((c, i) => validateCampaign(c).map((e) => `#${i} ${c.id ?? c.name ?? '?'} : ${e}`));
@@ -644,12 +669,20 @@ const commands = {
 
     const existing = new Map((await col.get()).docs.map((d) => [d.id, d]));
     const now = Date.now();
+    const at = feed.scannedAt ?? new Date(now).toISOString().slice(0, 10);
+    const changed = {};
     let failed = 0;
     for (const raw of list) {
       const { imagePages = [], ...data } = raw;
       const prev = existing.get(raw.id)?.data();
       const patch = { ...data, updatedAt: FieldValue.serverTimestamp() };
       if (!prev) patch.addedAt = FieldValue.serverTimestamp();
+      // ce qui change pour l'utilisateur (affiché dans l'app + notification des Giga fan)
+      const fields = prev ? changedFields(prev, data) : [];
+      if (fields.length) {
+        patch.lastChange = { at, fields };
+        changed[raw.id] = fields;
+      }
       // image : seulement si absente ou si la source demandée a changé (Claude vérifie l'image avant de la proposer)
       if (imagePages.length && (!prev?.image || !imagePages.includes(prev.imageSource))) {
         try {
@@ -661,7 +694,7 @@ const commands = {
         }
       }
       // champs retirés du fichier → supprimés en base
-      if (prev) for (const k of Object.keys(prev)) if (!(k in patch) && !['addedAt', 'image', 'imageSource'].includes(k)) patch[k] = FieldValue.delete();
+      if (prev) for (const k of Object.keys(prev)) if (!(k in patch) && !['addedAt', 'image', 'imageSource', 'lastChange'].includes(k)) patch[k] = FieldValue.delete();
       try {
         await col.doc(raw.id).set(patch, { merge: true });
         console.log(`✓ ${raw.name} (${raw.status}${raw.endsAt ? `, fin ${raw.endsAt}` : ''})${raw.verified ? ` — vérifié ${raw.verified.at}` : ''}`);
@@ -680,11 +713,13 @@ const commands = {
     const added = list.filter((c) => !before.has(c.id));
     const removed = [...before].filter((id) => !ids.includes(id)).map((id) => existing.get(id).data().name ?? id);
     const lastDiff = {
-      at: feed.scannedAt ?? new Date(now).toISOString().slice(0, 10),
+      at,
+      changed,
       added: added.map((c) => c.name),
       favorites: added.filter((c) => c.fit === 3).map((c) => c.name),
       removed,
     };
+    for (const [id, f] of Object.entries(changed)) console.log(`~ ${list.find((c) => c.id === id)?.name} : ${f.join(', ')}`);
     console.log(`Bilan : +${lastDiff.added.length} (${lastDiff.added.join(', ') || '—'}) · −${removed.length} (${removed.join(', ') || '—'})`);
     const endOf = (e) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(e) ? `${e}T23:59:59` : e).getTime();
     const live = list.filter((c) => c.status === 'live' && (!c.endsAt || endOf(c.endsAt) >= now)).length;

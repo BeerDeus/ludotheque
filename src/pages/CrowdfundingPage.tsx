@@ -12,7 +12,9 @@ import QuickAdd from '../components/QuickAdd';
 import Spinner from '../components/Spinner';
 import {
   FAVORITE_THEMES,
+  FIT_LABEL,
   FRENCH,
+  GIGA,
   PLATFORM_LABEL,
   PLATFORM_STYLE,
   STATUS_TABS,
@@ -26,9 +28,14 @@ import {
   loadSeen,
   markSeen,
   saveHidden,
+  setCfNote,
+  setCfRank,
+  fitOf,
   useCampaigns,
+  useCfRanks,
   type Campaign,
   type CampaignStatus,
+  type Fit,
   type FrenchAvailability,
 } from '../lib/crowdfunding';
 import { useGames, useSession } from '../lib/context';
@@ -43,7 +50,14 @@ import { cx } from '../lib/ui';
 // ---------------------------------------------------------------- styles
 
 /** Niveau d'intérêt : bandeau / pastille + liseré de la carte */
-const FIT: Record<number, { label: string; short: string; icon: IconName; ribbon: string; ring: string }> = {
+const FIT: Record<Fit, { label: string; short: string; icon: IconName; ribbon: string; ring: string }> = {
+  4: {
+    label: 'Giga fan',
+    short: 'Giga fan',
+    icon: 'flame',
+    ribbon: 'bg-gradient-to-r from-red-600 via-orange-500 to-gold-400 text-white shadow-md shadow-red-600/40',
+    ring: 'ring-2 ring-orange-500 shadow-xl shadow-red-600/25 dark:ring-orange-400',
+  },
   3: {
     label: 'Coup de cœur probable',
     short: 'Coup de cœur',
@@ -70,11 +84,11 @@ const coverOf = (c: Campaign) => (c.image ? { coverUrl: c.image, customCover: tr
 
 const dayFr = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
-function sortCampaigns(list: Campaign[], tab: CampaignStatus) {
+function sortCampaigns(list: Campaign[], tab: CampaignStatus, fit: (c: Campaign) => Fit | undefined) {
   const key = (c: Campaign) => (tab === 'upcoming' ? c.startsAt : c.endsAt) ?? '9999';
   const byDate = (a: Campaign, b: Campaign) => (tab === 'ended' ? key(b).localeCompare(key(a)) : key(a).localeCompare(key(b)));
-  // coups de cœur d'abord, puis par date (fin / lancement le plus proche)
-  return [...list].sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0) || byDate(a, b));
+  // rang le plus haut d'abord (Giga fan, coups de cœur…), puis par date (fin / lancement le plus proche)
+  return [...list].sort((a, b) => (fit(b) ?? 0) - (fit(a) ?? 0) || byDate(a, b));
 }
 
 function notesFor(c: Campaign) {
@@ -196,7 +210,7 @@ function Funding({ c }: { c: Campaign }) {
 }
 
 /** Suivre = ajouter aux envies (surveillés) */
-function useFollow(c: Campaign) {
+function useFollow(c: Campaign, fit?: Fit) {
   const { family } = useSession();
   const navigate = useNavigate();
   return () => {
@@ -208,7 +222,7 @@ function useFollow(c: Campaign) {
       url: c.url,
       shop: PLATFORM_LABEL[c.platform],
       tags: ['crowdfunding'],
-      priority: c.fit === 3 ? 1 : 2,
+      priority: (fit ?? 0) >= 3 ? 1 : 2,
       priceTarget: eur,
       playersMin: c.playersMin ?? 0,
       playersMax: c.playersMax ?? 0,
@@ -264,8 +278,8 @@ function usePledged(c: Campaign, followed?: Game) {
   };
 }
 
-function Actions({ c, followed, children }: { c: Campaign; followed?: Game; children?: ReactNode }) {
-  const follow = useFollow(c);
+function Actions({ c, fit, followed, children }: { c: Campaign; fit?: Fit; followed?: Game; children?: ReactNode }) {
+  const follow = useFollow(c, fit);
   return (
     <div className="flex items-center gap-1.5">
       <a href={c.url} target="_blank" rel="noreferrer noopener" className="btn-primary flex-1" onClick={(e) => e.stopPropagation()}>
@@ -295,6 +309,8 @@ function Actions({ c, followed, children }: { c: Campaign; followed?: Game; chil
 
 interface CardProps {
   c: Campaign;
+  /** rang effectif (famille, sinon Claude) */
+  fit?: Fit;
   followed?: Game;
   hidden: boolean;
   isNew: boolean;
@@ -302,8 +318,8 @@ interface CardProps {
 }
 
 /** Coup de cœur : grande carte avec image */
-function FeaturedCard({ c, followed, hidden, isNew, onOpen }: CardProps) {
-  const fit = FIT[c.fit ?? 3];
+function FeaturedCard({ c, fit: rank, followed, hidden, isNew, onOpen }: CardProps) {
+  const fit = FIT[rank ?? 3];
   return (
     <li className={cx('card overflow-hidden', fit.ring, hidden && 'opacity-60')}>
       <button className="block w-full text-left" onClick={onOpen} aria-label={`Détails de ${c.name}`}>
@@ -334,13 +350,14 @@ function FeaturedCard({ c, followed, hidden, isNew, onOpen }: CardProps) {
           </div>
           <Facts c={c} />
           <Funding c={c} />
+          {rank === GIGA && <LastChange c={c} />}
           <div className="line-clamp-3 text-sm text-slate-700 dark:text-slate-300">
             <Markdown>{c.summary}</Markdown>
           </div>
         </div>
       </button>
       <div className="px-3 pb-3">
-        <Actions c={c} followed={followed}>
+        <Actions c={c} fit={rank} followed={followed}>
           <button className="btn-ghost px-2.5" onClick={onOpen} aria-label="Détails">
             <Icon name="info" className="size-5" />
           </button>
@@ -351,8 +368,8 @@ function FeaturedCard({ c, followed, hidden, isNew, onOpen }: CardProps) {
 }
 
 /** Autres : ligne compacte (vignette + infos clés), le reste dans le panneau de détails */
-function CompactCard({ c, hidden, isNew, onOpen }: CardProps) {
-  const fit = c.fit ? FIT[c.fit] : null;
+function CompactCard({ c, fit: rank, hidden, isNew, onOpen }: CardProps) {
+  const fit = rank ? FIT[rank] : null;
   return (
     <li className={cx('card overflow-hidden', fit?.ring, hidden && 'opacity-60')}>
       <button className="flex w-full items-stretch gap-3 p-2 text-left active:scale-[.99]" onClick={onOpen}>
@@ -391,8 +408,26 @@ function CompactCard({ c, hidden, isNew, onOpen }: CardProps) {
 
 // ---------------------------------------------------------------- panneau de détails
 
-function DetailSheet({ c, followed, hidden, onToggleHidden, onClose }: { c: Campaign; followed?: Game; hidden: boolean; onToggleHidden: () => void; onClose: () => void }) {
-  const fit = c.fit ? FIT[c.fit] : null;
+function DetailSheet({
+  c,
+  rank,
+  mine,
+  note,
+  followed,
+  hidden,
+  onToggleHidden,
+  onClose,
+}: {
+  c: Campaign;
+  rank?: Fit;
+  mine: boolean;
+  note?: string;
+  followed?: Game;
+  hidden: boolean;
+  onToggleHidden: () => void;
+  onClose: () => void;
+}) {
+  const fit = rank ? FIT[rank] : null;
   const fr = FRENCH[c.french] ?? FRENCH.unknown;
   return (
     <Modal title={c.name} onClose={onClose}>
@@ -428,8 +463,10 @@ function DetailSheet({ c, followed, hidden, onToggleHidden, onClose }: { c: Camp
         </div>
         <Facts c={c} />
         <Funding c={c} />
-        <Actions c={c} followed={followed} />
+        <Actions c={c} fit={rank} followed={followed} />
         {followed?.status !== 'pledged' && (c.status === 'live' || c.status === 'late') && <PledgedButton c={c} followed={followed} />}
+        <RankPicker key={`${c.id}:${note ?? ""}`} c={c} rank={rank} mine={mine} note={note} followed={followed} />
+        <LastChange c={c} />
         <Markdown>{c.summary}</Markdown>
         {c.why && (
           <section className="rounded-xl bg-gold-400/10 p-2.5">
@@ -536,6 +573,101 @@ function DetailSheet({ c, followed, hidden, onToggleHidden, onClose }: { c: Camp
   );
 }
 
+/** Ce qui a changé dans la fiche lors de la dernière veille */
+function LastChange({ c }: { c: Campaign }) {
+  if (!c.lastChange?.fields.length) return null;
+  return (
+    <p className="flex items-start gap-1.5 rounded-lg bg-sky-500/10 px-2 py-1 text-[12px] text-sky-800 dark:text-sky-300">
+      <Icon name="scroll" className="mt-px size-3.5 shrink-0" />
+      <span>
+        Mis à jour le {dayFr(c.lastChange.at)} : {c.lastChange.fields.join(', ')}
+      </span>
+    </p>
+  );
+}
+
+const RANKS: Fit[] = [1, 2, 3, 4];
+
+/** Rang choisi par la famille (remplace celui de Claude) */
+function RankPicker({ c, rank, mine, note, followed }: { c: Campaign; rank?: Fit; mine: boolean; note?: string; followed?: Game }) {
+  const { family } = useSession();
+  const [draft, setDraft] = useState(note ?? '');
+  const saveNote = () => {
+    if (draft.trim() !== (note ?? '')) void setCfNote(family.id, c.id, draft).catch((e: Error) => toast(`Erreur : ${e.message}`));
+  };
+  const follow = useFollow(c, GIGA);
+  const pick = (f: Fit) => {
+    // re-toucher le rang choisi = revenir à celui de Claude
+    const next = mine && rank === f ? null : f;
+    void setCfRank(family.id, c, next).catch((e: Error) => toast(`Erreur : ${e.message}`));
+    if (next !== GIGA) return;
+    // Giga fan : suivi automatique, priorité haute
+    if (!followed) follow();
+    else if (followed.status !== 'owned' && followed.status !== 'pledged' && followed.priority !== 1) void updateGame(family.id, followed.id, { priority: 1 });
+    toast(`🔥 « ${c.name} » en Giga fan : notifications de lancement, actualités et fin de campagne`);
+  };
+  return (
+    <section className="flex flex-col gap-1.5">
+      <span className="label">Ton rang</span>
+      <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="Ton rang">
+        {RANKS.map((f) => {
+          const on = rank === f;
+          return (
+            <button
+              key={f}
+              role="radio"
+              aria-checked={on}
+              onClick={() => pick(f)}
+              className={cx(
+                'flex flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] leading-tight font-semibold transition active:scale-95',
+                on ? FIT[f].ribbon : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+              )}
+            >
+              <Icon name={FIT[f].icon} className="size-4" />
+              {FIT[f].short}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-slate-500">
+        {mine ? (
+          <>
+            Choisi par toi{c.fit ? ` · Claude : ${FIT_LABEL[c.fit]}` : ''}.{' '}
+            <button className="underline" onClick={() => void setCfRank(family.id, c, null)}>
+              Revenir au rang de Claude
+            </button>
+          </>
+        ) : (
+          'Rang donné par Claude : touche un rang pour le remplacer.'
+        )}
+      </p>
+      {mine && (
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            Pourquoi ce rang ? <span className="text-slate-400">Pris en compte par les prochaines veilles.</span>
+          </span>
+          <textarea
+            className="input min-h-16 text-sm"
+            rows={2}
+            maxLength={500}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={saveNote}
+            autoFocus={rank === GIGA && !note}
+            placeholder={rank === GIGA ? 'ex. Fan de l’univers Diablo + jeu coop' : rank === 1 ? 'ex. Trop proche de ce que j’ai déjà' : 'ex. J’adore les campagnes narratives'}
+          />
+        </label>
+      )}
+      {rank === GIGA && (
+        <p className="rounded-lg bg-orange-500/10 px-2 py-1.5 text-xs text-orange-800 dark:text-orange-300">
+          <strong>Giga fan</strong> : épinglé en haut, et notifié du lancement (date annoncée, veille, jour J), de chaque actualité de l’éditeur, de la fin de
+          campagne (J-14, J-7, J-3, J-1, 6 h avant — sauf si déjà pledgé) et des changements de fiche.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function PledgedButton({ c, followed }: { c: Campaign; followed?: Game }) {
   const pledged = usePledged(c, followed);
   return (
@@ -573,6 +705,9 @@ const loadPrefs = (): { favOnly: boolean; frOnly: boolean } => {
 export default function CrowdfundingPage() {
   const { games } = useGames();
   const { campaigns, meta, loading, error } = useCampaigns();
+  const { family } = useSession();
+  const ranks = useCfRanks(family.id);
+  const fit = (c: Campaign) => fitOf(c, ranks);
   const [hidden, setHidden] = useState<string[]>(loadHidden);
   const [showHidden, setShowHidden] = useState(false);
   const [seenBefore] = useState(loadSeen);
@@ -610,7 +745,6 @@ export default function CrowdfundingPage() {
   }, []);
 
   // jeux déjà suivis / pledgés : reprennent l'image de la campagne (sauf image choisie par l'utilisateur)
-  const { family } = useSession();
   useEffect(() => {
     for (const c of campaigns) {
       if (!c.image) continue;
@@ -629,7 +763,9 @@ export default function CrowdfundingPage() {
     }
   };
 
-  const keep = (c: Campaign) => (!prefs.favOnly || c.fit === 3) && (!prefs.frOnly || hasFrench(c));
+  const keep = (c: Campaign) => (!prefs.favOnly || (fit(c) ?? 0) >= 3) && (!prefs.frOnly || hasFrench(c));
+  // Giga fan : épinglés en haut quel que soit l'onglet (tant que la campagne n'est pas terminée)
+  const pinned = (c: Campaign) => fit(c) === GIGA && effectiveStatus(c) !== 'ended';
   const byTab = useMemo(() => {
     const m: Record<CampaignStatus, Campaign[]> = { live: [], upcoming: [], late: [], ended: [] };
     for (const c of campaigns) m[effectiveStatus(c)].push(c);
@@ -638,12 +774,13 @@ export default function CrowdfundingPage() {
 
   // onglet par défaut : le premier non vide
   const activeTab = byTab[tab].length || !campaigns.length ? tab : (STATUS_TABS.find((t) => byTab[t.key].length)?.key ?? tab);
-  const all = sortCampaigns(byTab[activeTab], activeTab).filter(keep);
+  const all = sortCampaigns(byTab[activeTab], activeTab, fit).filter((c) => keep(c) && !pinned(c));
   const visible = all.filter((c) => showHidden || !hidden.includes(c.id));
   const hiddenCount = all.filter((c) => hidden.includes(c.id)).length;
-  const featured = visible.filter((c) => c.fit === 3);
-  const others = visible.filter((c) => c.fit !== 3);
-  const favorites = campaigns.filter((c) => c.fit === 3 && effectiveStatus(c) !== 'ended').length;
+  const giga = campaigns.filter(pinned).sort((a, b) => (effectiveStatus(a) === 'live' ? 0 : 1) - (effectiveStatus(b) === 'live' ? 0 : 1) || (a.endsAt ?? a.startsAt ?? '9999').localeCompare(b.endsAt ?? b.startsAt ?? '9999'));
+  const featured = visible.filter((c) => (fit(c) ?? 0) >= 3);
+  const others = visible.filter((c) => (fit(c) ?? 0) < 3);
+  const favorites = campaigns.filter((c) => (fit(c) ?? 0) >= 3 && effectiveStatus(c) !== 'ended').length;
   const opened = campaigns.find((c) => c.id === openId);
 
   const followedOf = (c: Campaign) => games.find((g) => (g.url && slugOf(g.url) === slugOf(c.url)) || normalize(g.name) === normalize(c.name));
@@ -654,7 +791,7 @@ export default function CrowdfundingPage() {
   };
   const isNew = (c: Campaign) => !!seenBefore && (c.addedAt?.toMillis() ?? 0) > seenBefore;
   const scanned = meta?.scannedAt?.toDate();
-  const cardProps = (c: Campaign): CardProps => ({ c, followed: followedOf(c), hidden: hidden.includes(c.id), isNew: isNew(c), onOpen: () => openSheet(c.id) });
+  const cardProps = (c: Campaign): CardProps => ({ c, fit: fit(c), followed: followedOf(c), hidden: hidden.includes(c.id), isNew: isNew(c), onOpen: () => openSheet(c.id) });
 
   return (
     <>
@@ -746,7 +883,7 @@ export default function CrowdfundingPage() {
         {askNotif && (
           <div className="flex items-center gap-2 rounded-2xl border border-accent-500/30 bg-accent-500/10 p-2.5 text-sm">
             <Icon name="candle" className="size-5 shrink-0 text-accent-600 dark:text-accent-400" />
-            <span className="min-w-0 flex-1">Être prévenu à J-7, J-3 et J-1 pour les coups de cœur, et des annonces d’adresse de tes pledges ?</span>
+            <span className="min-w-0 flex-1">Être prévenu des lancements et actualités de tes Giga fan, de la fin des coups de cœur, et des annonces d’adresse de tes pledges ?</span>
             <button className="btn-primary shrink-0 px-2.5 py-1.5 text-xs" onClick={() => setNotifOpen(true)}>
               Activer
             </button>
@@ -754,6 +891,20 @@ export default function CrowdfundingPage() {
               <Icon name="close" className="size-4" />
             </button>
           </div>
+        )}
+
+        {!loading && giga.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-display flex items-center gap-1.5 text-sm font-semibold text-orange-700 dark:text-orange-300">
+              <Icon name="flame" className="size-4" /> Giga fan
+            </h2>
+            <ul className="flex flex-col gap-4">
+              {giga.map((c) => (
+                <FeaturedCard key={c.id} {...cardProps(c)} />
+              ))}
+            </ul>
+            {visible.length > 0 && <h2 className="font-display mt-2 text-sm font-semibold text-slate-500">{STATUS_TABS.find((t) => t.key === activeTab)?.label}</h2>}
+          </section>
         )}
 
         {loading ? (
@@ -795,7 +946,16 @@ export default function CrowdfundingPage() {
       </main>
 
       {opened && (
-        <DetailSheet c={opened} followed={followedOf(opened)} hidden={hidden.includes(opened.id)} onToggleHidden={() => toggleHidden(opened.id)} onClose={closeSheet} />
+        <DetailSheet
+          c={opened}
+          rank={fit(opened)}
+          mine={opened.id in ranks}
+          note={ranks[opened.id]?.note}
+          followed={followedOf(opened)}
+          hidden={hidden.includes(opened.id)}
+          onToggleHidden={() => toggleHidden(opened.id)}
+          onClose={closeSheet}
+        />
       )}
       {notifOpen && <NotificationsSettings onClose={() => setNotifOpen(false)} />}
       <BottomNav onAdd={() => setAdding(true)} wantedExpansions={wantedOf(games).length} />

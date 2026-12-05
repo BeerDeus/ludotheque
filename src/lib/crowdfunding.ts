@@ -1,7 +1,7 @@
 // Veille crowdfunding : collection globale `crowdfunding/{id}` (lecture seule côté app),
 // alimentée par Claude via crowdfunding/campaigns.json → workflow « Crowdfunding » (cf. CLAUDE.md).
 import { useEffect, useState } from 'react';
-import { collection, doc, onSnapshot, type Timestamp } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import type { PlayMode } from './types';
 
@@ -59,8 +59,8 @@ export interface Campaign {
   why?: string;
   /** jeux de référence proches (Destinies, Aeon's End, Gloomhaven…) */
   similarTo?: string[];
-  /** 1 = à surveiller, 2 = bon candidat, 3 = coup de cœur probable */
-  fit?: 1 | 2 | 3;
+  /** rang donné par Claude : 1 = à surveiller, 2 = bon candidat, 3 = coup de cœur probable (4 = Giga fan : choix utilisateur seulement) */
+  fit?: Fit;
   playersMin?: number;
   playersMax?: number;
   durationMin?: number;
@@ -85,6 +85,8 @@ export interface Campaign {
   verified?: Verified;
   /** data URL JPEG (CI) */
   image?: string;
+  /** champs modifiés lors de la dernière veille (CI) */
+  lastChange?: { at: string; fields: string[] };
   addedAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
 }
@@ -98,10 +100,51 @@ export interface ScanMeta {
   note?: string;
   live?: number;
   /** bilan de la dernière veille */
-  lastDiff?: { at: string; added: string[]; removed: string[]; favorites: string[] };
+  lastDiff?: { at: string; added: string[]; removed: string[]; favorites: string[]; changed?: Record<string, string[]> };
 }
 
 export const META_ID = '_scan';
+
+// ---------------------------------------------------------------- rangs
+/** 1 à surveiller · 2 bon candidat · 3 coup de cœur · 4 Giga fan */
+export type Fit = 1 | 2 | 3 | 4;
+export const GIGA: Fit = 4;
+export const FIT_LABEL: Record<Fit, string> = { 4: 'Giga fan', 3: 'Coup de cœur probable', 2: 'Bon candidat', 1: 'À surveiller' };
+
+/** Rangs choisis par la famille : `families/{fid}/cfRanks/{campaignId}` { fit, note? } — remplacent celui de Claude.
+ *  `note` : pourquoi ce rang (« fan de l'univers Diablo + coop ») → critère pour les veilles suivantes */
+export interface Rank {
+  fit: Fit;
+  note?: string;
+}
+export type Ranks = Record<string, Rank>;
+
+export function useCfRanks(fid: string) {
+  const [ranks, setRanks] = useState<Ranks>({});
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'families', fid, 'cfRanks'),
+        (snap) => setRanks(Object.fromEntries(snap.docs.map((d) => [d.id, { fit: d.data().fit as Fit, note: d.data().note as string | undefined }]))),
+        () => setRanks({}),
+      ),
+    [fid],
+  );
+  return ranks;
+}
+
+const rankDoc = (fid: string, id: string) => doc(db, 'families', fid, 'cfRanks', id);
+
+/** fit = null : retour au rang de Claude (la note est effacée) */
+export function setCfRank(fid: string, c: Pick<Campaign, 'id' | 'name'>, fit: Fit | null) {
+  return fit == null ? deleteDoc(rankDoc(fid, c.id)) : setDoc(rankDoc(fid, c.id), { fit, name: c.name, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+export const setCfNote = (fid: string, id: string, note: string) =>
+  setDoc(rankDoc(fid, id), { note: note.trim() ? note.trim().slice(0, 500) : deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+
+/** Rang effectif : celui de la famille, sinon celui de Claude */
+export const fitOf = (c: Pick<Campaign, 'id' | 'fit'>, ranks: Ranks): Fit | undefined => ranks[c.id]?.fit ?? c.fit;
 
 export const PLATFORM_LABEL: Record<Platform, string> = {
   kickstarter: 'Kickstarter',

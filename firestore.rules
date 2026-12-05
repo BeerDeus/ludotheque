@@ -8,6 +8,7 @@ rules_version = '2';
 //   families/{fid}/games/{gid}         jeux (voir CLAUDE.md)
 //   invites/{code}                     { familyId, createdBy, createdAt }
 //   crowdfunding/{id}                  campagnes de financement participatif (lecture seule, cf. CLAUDE.md)
+//   families/{fid}/cfRanks/{cid}       { fit: 1–4, name, note?, updatedAt } rang choisi par la famille (4 = Giga fan)
 // Accès aux jeux : uniquement les membres de la famille (allowlist = sous-collection members).
 // firebase-admin (scripts) contourne ces règles.
 
@@ -106,6 +107,15 @@ service cloud.firestore {
         // quitter (soi-même, sauf owner) ou exclusion par l'owner
         allow delete: if signedIn()
           && ((m == uid() && !isOwner(fid)) || (isOwner(fid) && m != uid()));
+      }
+
+      // rang choisi par la famille pour une campagne de la veille (remplace celui de Claude) ; lu par la CI
+      match /cfRanks/{cid} {
+        allow read, delete: if isMember(fid);
+        allow create, update: if isMember(fid)
+          && request.resource.data.keys().hasOnly(['fit', 'name', 'note', 'updatedAt'])
+          && request.resource.data.fit in [1, 2, 3, 4]
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
       }
 
       match /games/{gid}/images/{iid} {

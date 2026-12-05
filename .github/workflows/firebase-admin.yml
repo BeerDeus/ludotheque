@@ -12,7 +12,7 @@ on:
         type: choice
         required: true
         default: export-pending
-        options: [export-pending, export-all, sheets, squarify, covers, covers-all, autofill, autofill-all, autofill-reset, rules-deploy, access-open, access-close, access-allow, access-show, seed]
+        options: [export-pending, export-all, sheets, squarify, covers, covers-all, autofill, autofill-all, autofill-reset, rules-deploy, cf-ranks, access-open, access-close, access-allow, access-show, seed]
       email:
         description: Email (pour access-allow)
         required: false
@@ -60,6 +60,7 @@ jobs:
             seed) node scripts/games.mjs add @scripts/seed.json "${FAM_ARGS[@]}" ;;
             export-pending) node scripts/games.mjs export --pending ;;
             export-all) node scripts/games.mjs export ;;
+            cf-ranks) node scripts/games.mjs crowdfunding ranks --b64 ;;
             squarify) node scripts/games.mjs squarify ;;
             sheets) node scripts/games.mjs sheets "$FAMILY" ;;
             covers) node scripts/games.mjs covers ;;

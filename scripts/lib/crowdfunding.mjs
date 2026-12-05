@@ -76,3 +76,22 @@ export async function campaignImage(pages, log = console.log) {
   return null;
 }
 
+
+// champs suivis entre deux veilles → libellés affichés (« Mis à jour : pledges, VF ») et notifiés aux Giga fan
+const TRACKED = [
+  [['startsAt'], 'date de lancement'],
+  [['endsAt'], 'date de fin'],
+  [['status'], 'statut'],
+  [['pledges', 'shipping'], 'pledges'],
+  [['french', 'frenchNote'], 'VF'],
+  [['exclusives'], 'exclusivités'],
+  [['delivery'], 'livraison'],
+  [['playersMin', 'playersMax', 'durationMin', 'ageMin', 'mode'], 'infos de jeu'],
+  [['summary', 'why'], 'description'],
+];
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** Libellés des champs qui diffèrent entre la fiche en base et la nouvelle (chiffres de financement ignorés) */
+export function changedFields(prev, next) {
+  return TRACKED.filter(([keys]) => keys.some((k) => !same(prev[k], next[k]))).map(([, label]) => label);
+}

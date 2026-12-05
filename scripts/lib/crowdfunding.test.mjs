@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateCampaign } from './crowdfunding.mjs';
+import { changedFields, validateCampaign } from './crowdfunding.mjs';
 
 const ok = {
   id: 'mon-jeu',
@@ -87,4 +87,10 @@ test('radarMatch', () => {
   assert.deepEqual(radarMatch('Dungeon Tiles', 'STL files for 3D printing dungeon crawlers'), []);
   assert.deepEqual(radarMatch('Mech Rising', 'a cooperative sci-fi campaign with giant mechs'), []);
   assert.ok(radarMatch('Crown of Ash', 'a cooperative medieval fantasy campaign with knights').includes('médiéval/fantasy'));
+});
+
+test('changedFields', () => {
+  assert.deepEqual(changedFields(ok, { ...ok, funded: 300, backers: 12 }), []);
+  assert.deepEqual(changedFields(ok, { ...ok, french: 'later', pledges: [{ name: 'Core', price: 85 }] }), ['pledges', 'VF']);
+  assert.deepEqual(changedFields({ ...ok, startsAt: '2027-02' }, { ...ok, startsAt: '2027-02-10T17:00:00Z', status: 'upcoming' }), ['date de lancement', 'statut']);
 });
