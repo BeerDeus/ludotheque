@@ -99,7 +99,12 @@ for (const fam of (await db.collection('families').get()).docs) {
         tag: `deal-${doc.id}`,
       });
     }
-    if (!dry) await doc.ref.update({ deals: { at: now, offers } });
+    if (!dry) {
+      // Firestore refuse les valeurs undefined (prix barré absent, stock inconnu…)
+      const clean = offers.map((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
+      await doc.ref.update({ deals: { at: now, offers: clean } }).catch((e) => console.log(`  ✗ écriture : ${e.message}`));
+      await stateRef.set({ sent: sentKeys }, { merge: true }); // une promo notifiée ne l'est pas deux fois, même si la suite échoue
+    }
   }
 }
 
