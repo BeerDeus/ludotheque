@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router';
 import Cover from '../components/Cover';
 import Header from '../components/Header';
+import PledgeBudget from '../components/PledgeBudget';
 import Icon, { type IconName } from '../components/Icon';
 import StarRating from '../components/StarRating';
 import { useGames } from '../lib/context';
@@ -110,6 +111,8 @@ export default function StatsPage() {
             Budget wishlist (prix cibles) : <strong>{formatPrice(budget)}</strong>
           </p>
         )}
+
+        <PledgeBudget games={games} />
 
         {card(
           'Par niveau',

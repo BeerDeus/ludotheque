@@ -7,6 +7,7 @@ import Icon, { type IconName } from '../components/Icon';
 import Markdown from '../components/Markdown';
 import Modal from '../components/Modal';
 import NotificationsSettings from '../components/NotificationsSettings';
+import PledgeBudget from '../components/PledgeBudget';
 import { pushState } from '../lib/push';
 import QuickAdd from '../components/QuickAdd';
 import Spinner from '../components/Spinner';
@@ -892,6 +893,8 @@ export default function CrowdfundingPage() {
             </button>
           </div>
         )}
+
+        <PledgeBudget games={games} campaigns={campaigns} compact />
 
         {!loading && giga.length > 0 && (
           <section className="flex flex-col gap-2">

@@ -48,7 +48,8 @@ Saisi par l'utilisateur :
 | plays? | `{ id, date: 'YYYY-MM-DD', players?, winner?, note? }[]` | journal des parties — **jamais modifié par l'enrichissement** |
 | loanedTo? | string | « prêté à » |
 | expansions? | `{ id, name, owned, wanted?, kind?, thumb?, bggId?, notes? }[]` (wanted = en wishlist) | extensions possédées ou suivies — **jamais modifiées par l'enrichissement** |
-| pledge? | `{ platform?, amount?, currency?, pledgedAt?, delivery?, addressLock?: 'YYYY-MM-DD', addressOk?, managerUrl? }` | suivi d'un pledge : rappel d'adresse 30 j avant `addressLock`, `addressOk: false` = à refaire (déménagement) — **jamais modifié par l'enrichissement** |
+| pledge? | `{ platform?, amount?, shipping?, currency?, pledgedAt?, delivery?, addressLock?: 'YYYY-MM-DD', addressOk?, managerUrl?, receivedAt? }` | suivi d'un pledge : rappel d'adresse 30 j avant `addressLock`, `addressOk: false` = à refaire (déménagement) — **jamais modifié par l'enrichissement** |
+| dealsIgnore? | string[] | URLs boutique « pas le bon produit » (veille promos) |
 | createdAt | Timestamp | |
 
 Enrichi par Claude :
@@ -70,6 +71,7 @@ Enrichi par Claude :
 | tips | md | 3–6 conseils (stratégie débutant, erreurs fréquentes, règles souvent oubliées) |
 | variants | md | variantes officielles (solo, 2 joueurs, extensions notables) ; sinon `Aucune variante officielle notable.` |
 | sources | string[] | URLs réellement consultées |
+| deals | `{ at, offers: { shop, title, url, price, regular?, inStock, promo?, promoSince? }[] }` | **CI uniquement** (veille promos), jamais par l'enrichissement |
 | enrichedAt / enrichedBy | Timestamp / string | posés automatiquement par `update` |
 
 **Langue / disponibilité (règle utilisateur)** : uniquement ce qui existe **en français**. Noms **français officiels**
@@ -319,6 +321,18 @@ Workflow **Notifications** (`scripts/notify.mjs`, toutes les heures + juste apr�
 - pledges : nouvelle actualité (Kickstarter : flux `posts.atom`, détection « verrouillage des adresses » / « pledge
   manager » ; Gamefound : `updateCount`), verrouillage des adresses J-30/J-7/J-1 si non confirmée, adresse à refaire (hebdo).
 État (déjà notifié / actus vues) : `notifyState/main`.
+
+## Veille promos (workflow « Promos », `scripts/deals.mjs`, chaque jour à 5 h 17 UTC)
+
+Jeux en **wishlist / à surveiller** : recherche par nom chez **Philibert, BCD Jeux, Ludum, Espritjeu** (pages de
+recherche publiques ; parsers dans `scripts/lib/shops.mjs`, testés par `shops.test.mjs` sur des extraits HTML).
+Correspondance stricte du nom (mots d'édition seulement en plus, extensions / occasion / accessoires écartés) :
+un jeu nommé autrement en boutique n'est pas trouvé plutôt que mal trouvé. Résultat dans `game.deals` (panneau
+« Prix en boutique » de la fiche, badge promo sur la carte, filtre « En promo »). Promo = prix barré par la boutique,
+ou baisse ≥ 5 % depuis le relevé précédent ; notification push si en stock (une fois par boutique et par prix,
+état `notifyState/deals`). Remise fidélité Ludum (« Ludovor ») ignorée. **Play-in** : résultats chargés en JS → non pris
+en charge. Mode `name` du workflow (ou `node scripts/deals.mjs --name "…"`) : tester une recherche.
+Un parser cassé (boutique refaite) → 0 offre pour cette boutique : mettre à jour le parser + l'extrait du test.
 
 ## Conventions code
 

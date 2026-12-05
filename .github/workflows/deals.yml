@@ -1,0 +1,50 @@
+name: Promos
+
+# Veille promos (une fois par jour) : prix des jeux en wishlist / à surveiller chez Philibert, BCD Jeux, Ludum et
+# Espritjeu (pages de recherche publiques, 1 requête par boutique et par jeu, espacées) → `deals` sur la fiche
+# + notification des promos en stock. Ne modifie aucun champ saisi par l'utilisateur.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: run = exécution normale ; dry = relevé sans écrire ni notifier ; name = tester un nom
+        type: choice
+        default: run
+        options: [run, dry, name]
+      name:
+        description: (mode name) nom du jeu à chercher
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deals
+  cancel-in-progress: false
+
+jobs:
+  deals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      MODE: ${{ inputs.mode || 'run' }}
+      NAME: ${{ inputs.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests (parsers boutiques)
+        run: node scripts/lib/shops.test.mjs
+      - name: Relever les prix
+        run: |
+          case "$MODE" in
+            dry) node scripts/deals.mjs --dry ;;
+            name) node scripts/deals.mjs --name "$NAME" ;;
+            *) node scripts/deals.mjs ;;
+          esac

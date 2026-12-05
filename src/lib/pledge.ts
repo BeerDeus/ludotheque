@@ -97,3 +97,55 @@ export function downloadLockIcs(g: Game) {
 
 export const formatPledgeAmount = (p?: PledgeInfo) =>
   p?.amount != null ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: p.currency ?? 'EUR', maximumFractionDigits: 2 }).format(p.amount) : '';
+
+// ---------------------------------------------------------------- budget & livraisons
+
+const MONTHS: [RegExp, number][] = [
+  [/janv|jan\b|january/, 1],
+  [/f[ée]vr|feb/, 2],
+  [/mars|march|\bmar\b/, 3],
+  [/avr|apr/, 4],
+  [/\bmai\b|\bmay\b/, 5],
+  [/juin|june?\b/, 6],
+  [/juil|july?\b/, 7],
+  [/ao[uû]t|aug/, 8],
+  [/sept/, 9],
+  [/oct/, 10],
+  [/nov/, 11],
+  [/d[ée]c/, 12],
+];
+const SEASONS: [RegExp, number][] = [
+  [/d[ée]but|early|hiver|winter/, 3],
+  [/printemps|spring/, 6],
+  [/mi-|milieu|mid/, 7],
+  [/[ée]t[ée]\b|summer/, 9],
+  [/automne|fall|autumn/, 12],
+  [/fin|late|end/, 12],
+];
+
+/** Livraison estimée en texte libre (« 2027-12 », « mars 2028 », « T2 2027 », « fin 2027 », « 2027 ») → fin de la période ; null si illisible */
+export function deliveryDate(s?: string): Date | null {
+  if (!s) return null;
+  const t = s.toLowerCase().normalize('NFC');
+  const y = t.match(/(20\d{2})/)?.[1];
+  if (!y) return null;
+  const year = Number(y);
+  let month = 12;
+  const iso = t.match(/20\d{2}-(\d{2})/);
+  const q = t.match(/\b[tq]([1-4])\b/) ?? t.match(/\b([1-4])(?:er|e|ème|st|nd|rd|th)?\s*trimestre/);
+  const h = t.match(/\b[sh]([12])\b/);
+  if (iso) month = Number(iso[1]);
+  else if (q) month = Number(q[1]) * 3;
+  else if (h) month = Number(h[1]) * 6;
+  else month = MONTHS.find(([re]) => re.test(t))?.[1] ?? SEASONS.find(([re]) => re.test(t))?.[1] ?? 12;
+  return new Date(year, month, 0, 23, 59, 59); // dernier jour du mois
+}
+
+/** « mars 2027 » */
+export const monthFr = (d: Date) => d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+/** nombre de mois (arrondi) entre deux dates */
+export const monthsBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / (30.44 * DAY));
+
+/** montant total d'un pledge (pledge + port) */
+export const pledgeTotal = (p?: PledgeInfo) => (p?.amount ?? 0) + (p?.shipping ?? 0);

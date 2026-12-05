@@ -1,5 +1,6 @@
 import type { Filters } from './context';
 import { isEnriched, normalize, relevantPrice } from './format';
+import { bestPromo } from './deals';
 import { lastPlayed, levelOf, playsCount } from './levels';
 import type { Game } from './types';
 
@@ -16,6 +17,7 @@ export function applyFilters(games: Game[], f: Filters): Game[] {
     if (f.modes?.length && (!g.mode || !f.modes.includes(g.mode))) return false;
     if (f.neverPlayed && playsCount(g) > 0) return false;
     if (f.loanedOnly && !g.loanedTo?.trim()) return false;
+    if (f.promoOnly && !bestPromo(g)) return false;
     if (f.age != null && g.ageMin && g.ageMin > f.age) return false;
     if (q) {
       const hay = `${g.name} ${g.tags.join(' ')} ${g.shop ?? ''} ${g.notes} ${(g.expansions ?? []).map((e) => e.name).join(' ')}`;

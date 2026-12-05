@@ -1,5 +1,6 @@
 import { useSession } from '../lib/context';
-import { daysUntil, downloadLockIcs, formatPledgeAmount, LOCK_WARN_DAYS, savePledge } from '../lib/pledge';
+import { daysUntil, downloadLockIcs, formatPledgeAmount, LOCK_WARN_DAYS, pledgeTotal, savePledge } from '../lib/pledge';
+import { today } from '../lib/levels';
 import { setStatus, updateGame } from '../lib/games';
 import { toast } from '../lib/toast';
 import type { Game } from '../lib/types';
@@ -22,8 +23,15 @@ export default function PledgePanel({ game }: { game: Game }) {
   const received = () => {
     const prev = game.status;
     void setStatus(family.id, game.id, 'owned');
-    if (p.amount != null && game.priceBought == null && (p.currency ?? 'EUR') === 'EUR') void updateGame(family.id, game.id, { priceBought: p.amount });
-    toast(`« ${game.name} » reçu : ajouté aux possédés`, { label: 'Annuler', run: () => void setStatus(family.id, game.id, prev) });
+    void savePledge(family.id, game, { receivedAt: today() });
+    if (p.amount != null && game.priceBought == null && (p.currency ?? 'EUR') === 'EUR') void updateGame(family.id, game.id, { priceBought: pledgeTotal(p) });
+    toast(`« ${game.name} » reçu : ajouté aux possédés`, {
+      label: 'Annuler',
+      run: () => {
+        void setStatus(family.id, game.id, prev);
+        void savePledge(family.id, game, { receivedAt: undefined });
+      },
+    });
   };
 
   return (
@@ -62,6 +70,14 @@ export default function PledgePanel({ game }: { game: Game }) {
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
         <EditableField label="Montant" kind="decimal" value={p.amount != null ? String(p.amount) : ''} display={formatPledgeAmount(p)} onSave={(v) => save({ amount: toNum(v) })} />
+        <EditableField
+          label="Frais de port"
+          kind="decimal"
+          value={p.shipping != null ? String(p.shipping) : ''}
+          display={p.shipping != null ? formatPledgeAmount({ amount: p.shipping, currency: p.currency }) : ''}
+          placeholder="payés au pledge manager"
+          onSave={(v) => save({ shipping: toNum(v) })}
+        />
         <EditableField label="Devise" value={p.currency ?? ''} placeholder="EUR" onSave={(v) => save({ currency: v.toUpperCase().slice(0, 3) || undefined })} />
         <EditableField label="Plateforme" value={p.platform ?? ''} placeholder="Kickstarter, Gamefound…" onSave={(v) => save({ platform: v })} />
         <EditableField label="Livraison estimée" value={p.delivery ?? ''} placeholder="ex. 2027-12" onSave={(v) => save({ delivery: v })} />

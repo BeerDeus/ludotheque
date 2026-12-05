@@ -35,6 +35,8 @@ export interface Filters {
   modes: PlayMode[];
   neverPlayed: boolean;
   loanedOnly: boolean;
+  /** promo en cours (veille promos) */
+  promoOnly?: boolean;
   sort: SortKey;
   dir: 'asc' | 'desc';
   view: ViewMode;
@@ -53,6 +55,7 @@ export const DEFAULT_FILTERS: Filters = {
   modes: [],
   neverPlayed: false,
   loanedOnly: false,
+  promoOnly: false,
   sort: 'name',
   dir: 'asc',
   view: 'list',

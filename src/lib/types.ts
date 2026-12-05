@@ -83,6 +83,10 @@ export interface PledgeInfo {
   addressOk?: boolean;
   /** lien du pledge manager / de la page « mon pledge » */
   managerUrl?: string;
+  /** frais de port payés (même devise que amount) */
+  shipping?: number;
+  /** date de réception (YYYY-MM-DD), posée par « Reçu ! » */
+  receivedAt?: string;
 }
 
 /** Champs saisis par l'utilisateur */
@@ -112,7 +116,24 @@ export interface GameBase {
   missingParts?: string;
   expansions?: Expansion[];
   pledge?: PledgeInfo;
+  /** veille promos : URLs boutique marquées « pas le bon produit » */
+  dealsIgnore?: string[];
   createdAt?: Timestamp | null;
+}
+
+/** Offre relevée par la veille promos (CI, scripts/deals.mjs) */
+export interface DealOffer {
+  shop: 'philibert' | 'bcd' | 'ludum' | 'espritjeu';
+  title: string;
+  url: string;
+  price: number;
+  /** prix barré affiché par la boutique */
+  regular?: number;
+  inStock: boolean;
+  /** promo : prix barré (shop) ou baisse ≥ 5 % depuis le relevé précédent (drop) */
+  promo?: { from: number; pct: number; kind: 'shop' | 'drop' };
+  /** ISO : début de la promo */
+  promoSince?: string;
 }
 
 /** Champs remplis par Claude (scripts/games.mjs update) */
@@ -136,6 +157,8 @@ export interface GameEnriched {
   tips?: string;
   variants?: string;
   sources?: string[];
+  /** veille promos (CI, une fois par jour) : offres Philibert / BCD Jeux / Ludum / Espritjeu */
+  deals?: { at: string; offers: DealOffer[] };
   enrichedAt?: Timestamp | null;
   enrichedBy?: string;
 }

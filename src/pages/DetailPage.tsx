@@ -4,6 +4,7 @@ import BggAttribution from '../components/BggAttribution';
 import ChoiceChips from '../components/ChoiceChips';
 import Plays from '../components/Plays';
 import PledgePanel from '../components/PledgePanel';
+import DealsPanel from '../components/DealsPanel';
 import Cover from '../components/Cover';
 import CoverPicker from '../components/CoverPicker';
 import Lightbox from '../components/Lightbox';
@@ -139,6 +140,7 @@ export default function DetailPage() {
         />
 
         {game.status === 'pledged' && <PledgePanel game={game} />}
+        {(game.status === 'wishlist' || game.status === 'watch') && <DealsPanel game={game} />}
 
         <section className="card flex flex-col gap-3 p-4">
           <div>

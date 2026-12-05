@@ -47,6 +47,7 @@ function activeChips(f: Filters) {
   for (const m of f.modes ?? []) out.push({ label: MODE_LABEL[m], clear: { modes: f.modes.filter((x) => x !== m) } });
   if (f.neverPlayed) out.push({ label: 'Jamais joués', clear: { neverPlayed: false } });
   if (f.loanedOnly) out.push({ label: 'Prêtés', clear: { loanedOnly: false } });
+  if (f.promoOnly) out.push({ label: 'En promo', clear: { promoOnly: false } });
   if (f.pendingOnly) out.push({ label: 'À enrichir', clear: { pendingOnly: false } });
   if (f.incompleteOnly) out.push({ label: 'Incomplets', clear: { incompleteOnly: false } });
   for (const t of f.tags) out.push({ label: `#${t}`, clear: { tags: f.tags.filter((x) => x !== t) } });
@@ -189,6 +190,9 @@ export default function FilterBar() {
               </Chip>
               <Chip icon="key" on={!!f.loanedOnly} onClick={() => setFilters({ loanedOnly: !f.loanedOnly })}>
                 Prêtés
+              </Chip>
+              <Chip icon="cart" on={!!f.promoOnly} onClick={() => setFilters({ promoOnly: !f.promoOnly })}>
+                En promo
               </Chip>
               <Chip icon="warning" on={f.incompleteOnly} onClick={() => setFilters({ incompleteOnly: !f.incompleteOnly })}>
                 Matériel manquant

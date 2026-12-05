@@ -7,6 +7,7 @@ import { toast } from '../lib/toast';
 import { LEVEL_LABEL, MODE_LABEL, STATUS_LABEL, type Game } from '../lib/types';
 import { STATUS_STYLE, cx } from '../lib/ui';
 import { formatPledgeAmount, pledgeAlerts } from '../lib/pledge';
+import { SHOP_LABEL, bestPromo, euro } from '../lib/deals';
 import Cover from './Cover';
 import { MODE_ICON, STATUS_ICON } from '../lib/icons';
 import Icon, { type IconName } from './Icon';
@@ -39,6 +40,17 @@ function PledgeBadge({ game }: { game: Game }) {
         </span>
       )}
     </>
+  );
+}
+
+/** Promo en cours (veille promos) */
+function DealBadge({ game }: { game: Game }) {
+  const o = bestPromo(game);
+  if (!o?.promo) return null;
+  return (
+    <span className="chip bg-emerald-600 font-semibold text-white" title={`${o.title} chez ${SHOP_LABEL[o.shop]}`}>
+      <Icon name="cart" className="size-3.5" />−{o.promo.pct} % · {euro(o.price)} {SHOP_LABEL[o.shop]}
+    </span>
   );
 }
 
@@ -89,6 +101,7 @@ function Badges({ game, showStatus }: { game: Game; showStatus: boolean }) {
         </span>
       )}
       {game.status === 'pledged' && <PledgeBadge game={game} />}
+      {(game.status === 'wishlist' || game.status === 'watch') && <DealBadge game={game} />}
       {game.status !== 'owned' && game.status !== 'pledged' && game.priority === 1 && (
         <span className="chip bg-red-500/10 text-red-700 dark:text-red-300">
           <Icon name="torch" className="size-3.5" />
