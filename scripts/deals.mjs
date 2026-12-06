@@ -7,6 +7,7 @@
 //   node scripts/deals.mjs                 exécution normale
 //   node scripts/deals.mjs --dry           relève et affiche sans écrire ni notifier
 //   node scripts/deals.mjs --name "Nom"    teste la recherche d'un nom (sans Firestore)
+//   node scripts/deals.mjs --if-stale 18   ne relève que si le dernier relevé a plus de 18 h (créneaux planifiés multiples)
 import { cert, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import * as webpush from 'web-push';
@@ -15,6 +16,7 @@ import { SHOPS, bestOffer, promoOf, searchShop } from './lib/shops.mjs';
 const argv = process.argv.slice(2);
 const dry = argv.includes('--dry');
 const nameArg = argv.includes('--name') ? argv[argv.indexOf('--name') + 1] : null;
+const staleHours = argv.includes('--if-stale') ? Number(argv[argv.indexOf('--if-stale') + 1]) : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = new Date().toISOString();
 
@@ -53,7 +55,12 @@ const push = (await db.doc('config/push').get()).data();
 if (push?.privateKey) webpush.setVapidDetails(push.subject, push.publicKey, push.privateKey);
 const subs = (await db.collectionGroup('pushSubs').get()).docs.map((d) => ({ ref: d.ref, familyId: d.data().familyId, sub: { endpoint: d.data().endpoint, keys: d.data().keys } }));
 const stateRef = db.doc('notifyState/deals');
-const sentKeys = (await stateRef.get()).data()?.sent ?? {};
+const state = (await stateRef.get()).data();
+if (staleHours && state?.ranAt && Date.now() - state.ranAt.toMillis() < staleHours * 3_600_000) {
+  console.log(`Déjà relevé le ${state.ranAt.toDate().toISOString()} (moins de ${staleHours} h) : rien à faire.`);
+  process.exit(0);
+}
+const sentKeys = state?.sent ?? {};
 let sent = 0;
 async function notify(fid, payload) {
   console.log(`→ ${payload.title} — ${payload.body}`);

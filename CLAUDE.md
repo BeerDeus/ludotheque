@@ -322,7 +322,7 @@ Workflow **Notifications** (`scripts/notify.mjs`, toutes les heures + juste apr�
   manager » ; Gamefound : `updateCount`), verrouillage des adresses J-30/J-7/J-1 si non confirmée, adresse à refaire (hebdo).
 État (déjà notifié / actus vues) : `notifyState/main`.
 
-## Veille promos (workflow « Promos », `scripts/deals.mjs`, chaque jour à 5 h 17 UTC)
+## Veille promos (workflow « Promos », `scripts/deals.mjs`, une fois par jour : 5 créneaux planifiés de 5 h 17 à 20 h 09 UTC, le premier qui tourne relève, les suivants s’arrêtent via `--if-stale 18`)
 
 Jeux en **wishlist / à surveiller** : recherche par nom chez **Philibert, BCD Jeux, Ludum, Espritjeu** (pages de
 recherche publiques ; parsers dans `scripts/lib/shops.mjs`, testés par `shops.test.mjs` sur des extraits HTML).

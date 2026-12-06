@@ -3,9 +3,14 @@ name: Promos
 # Veille promos (une fois par jour) : prix des jeux en wishlist / à surveiller chez Philibert, BCD Jeux, Ludum et
 # Espritjeu (pages de recherche publiques, 1 requête par boutique et par jeu, espacées) → `deals` sur la fiche
 # + notification des promos en stock. Ne modifie aucun champ saisi par l'utilisateur.
+# GitHub saute souvent des créneaux planifiés : plusieurs créneaux, le script ne relève qu'une fois par jour (--if-stale).
 on:
   schedule:
     - cron: '17 5 * * *'
+    - cron: '41 8 * * *'
+    - cron: '13 12 * * *'
+    - cron: '37 16 * * *'
+    - cron: '9 20 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -30,7 +35,7 @@ jobs:
     timeout-minutes: 30
     env:
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      MODE: ${{ inputs.mode || 'run' }}
+      MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'scheduled') || 'run' }}
       NAME: ${{ inputs.name }}
     steps:
       - uses: actions/checkout@v5
@@ -46,5 +51,6 @@ jobs:
           case "$MODE" in
             dry) node scripts/deals.mjs --dry ;;
             name) node scripts/deals.mjs --name "$NAME" ;;
+            scheduled) node scripts/deals.mjs --if-stale 18 ;;
             *) node scripts/deals.mjs ;;
           esac
