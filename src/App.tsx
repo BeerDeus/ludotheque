@@ -6,6 +6,7 @@ import { firebaseConfigured } from './lib/firebase';
 import ListPage from './pages/ListPage';
 import Spinner from './components/Spinner';
 import Toaster from './components/Toaster';
+import ScrollManager from './components/ScrollManager';
 
 /** Page chargée à la demande. Fichier introuvable (nouvelle version déployée entre-temps) → un seul rechargement. */
 function page(load: () => Promise<{ default: ComponentType }>) {
@@ -49,6 +50,7 @@ export default function App() {
     <SessionGate>
       <GamesProvider>
         <Suspense fallback={<Spinner full />}>
+          <ScrollManager />
           <Routes>
             <Route path="/" element={<ListPage />} />
             <Route path="/jeu/:id" element={<DetailPage />} />
