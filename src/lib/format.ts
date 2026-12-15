@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { Game } from './types';
+import { isPlayable, type Game } from './types';
 
 const eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
@@ -24,7 +24,7 @@ export const isEnriched = (g: Game) => Boolean(g.enrichedAt);
 
 /** Prix pertinent selon le statut (acheté si possédé, cible sinon) */
 export const relevantPrice = (g: Game) =>
-  g.status === 'owned' ? g.priceBought : g.status === 'pledged' ? (g.pledge?.amount ?? g.priceTarget) : (g.priceTarget ?? g.priceBought);
+  isPlayable(g.status) ? g.priceBought : g.status === 'pledged' ? (g.pledge?.amount ?? g.priceTarget) : (g.priceTarget ?? g.priceBought);
 
 export const normalize = (s: string) =>
   s

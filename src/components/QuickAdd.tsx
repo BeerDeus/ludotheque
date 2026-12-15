@@ -6,8 +6,9 @@ import { normalize, parseTags } from '../lib/format';
 import { addGame } from '../lib/games';
 import { today } from '../lib/levels';
 import { toast } from '../lib/toast';
-import { PRIORITY_LABEL, STATUS_LABEL, type GameBase, type Priority, type Status } from '../lib/types';
+import { PRIORITY_LABEL, STATUS_LABEL, heldByLabel, isPlayable, type GameBase, type Priority, type Status } from '../lib/types';
 import { cx } from '../lib/ui';
+import HeldByInput from './HeldByInput';
 import Icon from './Icon';
 import Modal from './Modal';
 import StatusControl from './StatusControl';
@@ -31,6 +32,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
   const [tags, setTags] = useState('');
   const [notes, setNotes] = useState('');
   const [priority, setPriority] = useState<Priority>(2);
+  const [heldBy, setHeldBy] = useState('');
   const [added, setAdded] = useState<string[]>([]);
 
   const existing = useMemo(() => new Map(games.map((g) => [normalize(g.name), g])), [games]);
@@ -42,10 +44,12 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
   const bulkDups = bulkNames.filter((n) => existing.has(normalize(n)));
   const tagList = allTags(games);
 
+  const holder = (): Partial<GameBase> => (status === 'nearby' && heldBy.trim() ? { heldBy: heldBy.trim() } : {});
+
   const extra = (): Partial<GameBase> => {
-    const owned = status === 'owned';
     return {
-      ...(owned
+      ...holder(),
+      ...(isPlayable(status)
         ? { priceBought: num(price) }
         : status === 'pledged'
           ? { pledge: { amount: num(price), platform: shop.trim() || undefined, pledgedAt: today() } }
@@ -83,7 +87,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
   const submitBulk = (e: FormEvent) => {
     e.preventDefault();
     const todo = bulkNames.filter((n) => !existing.has(normalize(n)));
-    todo.forEach((n) => create(n));
+    todo.forEach((n) => create(n, holder()));
     toast(`${todo.length} jeu${todo.length > 1 ? 'x' : ''} ajouté${todo.length > 1 ? 's' : ''}${bulkDups.length ? ` · ${bulkDups.length} doublon(s) ignoré(s)` : ''}`);
     onClose();
   };
@@ -109,6 +113,8 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
 
         <StatusControl value={status} onChange={setStatus} />
 
+        {status === 'nearby' && <HeldByInput id="qa-held" value={heldBy} onChange={setHeldBy} games={games} />}
+
         {!multi ? (
           <form onSubmit={submitOne(false)} className="flex flex-col gap-3">
             <div>
@@ -127,7 +133,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
               {dup && (
                 <button type="button" className="mt-1.5 text-left text-xs text-amber-600 dark:text-amber-400" onClick={() => navigate(`/jeu/${dup.id}`)}>
                   <Icon name="warning" className="mr-1 inline size-3.5" />
-                  Déjà dans ta ludothèque ({STATUS_LABEL[dup.status]}) — voir la fiche
+                  {dup.status === 'nearby' ? `${heldByLabel(dup)} — pas besoin de l’acheter, voir la fiche` : `Déjà dans ta ludothèque (${STATUS_LABEL[dup.status]}) — voir la fiche`}
                 </button>
               )}
               <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -144,7 +150,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
               <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="label" htmlFor="qa-price">{status === 'owned' ? 'Prix payé (€)' : status === 'pledged' ? 'Montant pledgé (€)' : 'Prix cible (€)'}</label>
+                    <label className="label" htmlFor="qa-price">{isPlayable(status) ? 'Prix payé (€)' : status === 'pledged' ? 'Montant pledgé (€)' : 'Prix cible (€)'}</label>
                     <input id="qa-price" className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} pattern="[0-9]+([.,][0-9]{1,2})?" />
                   </div>
                   <div>
@@ -152,7 +158,7 @@ export default function QuickAdd({ initialStatus, onClose }: { initialStatus: St
                     <input id="qa-shop" className="input" value={shop} onChange={(e) => setShop(e.target.value)} />
                   </div>
                 </div>
-                {status !== 'owned' && status !== 'pledged' && (
+                {!isPlayable(status) && status !== 'pledged' && (
                   <div>
                     <span className="label">Priorité</span>
                     <div className="grid grid-cols-3 gap-1">

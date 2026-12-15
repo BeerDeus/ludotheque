@@ -45,7 +45,7 @@ import { addGame, updateGame } from '../lib/games';
 import { MODE_ICON } from '../lib/icons';
 import { today, wantedOf } from '../lib/levels';
 import { toast } from '../lib/toast';
-import { MODE_LABEL, type Game } from '../lib/types';
+import { MODE_LABEL, isPlayable, type Game } from '../lib/types';
 import { cx } from '../lib/ui';
 
 // ---------------------------------------------------------------- styles
@@ -604,7 +604,7 @@ function RankPicker({ c, rank, mine, note, followed }: { c: Campaign; rank?: Fit
     if (next !== GIGA) return;
     // Giga fan : suivi automatique, priorité haute
     if (!followed) follow();
-    else if (followed.status !== 'owned' && followed.status !== 'pledged' && followed.priority !== 1) void updateGame(family.id, followed.id, { priority: 1 });
+    else if (!isPlayable(followed.status) && followed.status !== 'pledged' && followed.priority !== 1) void updateGame(family.id, followed.id, { priority: 1 });
     toast(`🔥 « ${c.name} » en Giga fan : notifications de lancement, actualités et fin de campagne`);
   };
   return (
@@ -750,7 +750,7 @@ export default function CrowdfundingPage() {
     for (const c of campaigns) {
       if (!c.image) continue;
       const g = games.find((x) => (x.url && slugOf(x.url) === slugOf(c.url)) || normalize(x.name) === normalize(c.name));
-      if (g && g.status !== 'owned' && !g.customCover && g.coverUrl !== c.image) void updateGame(family.id, g.id, coverOf(c));
+      if (g && !isPlayable(g.status) && !g.customCover && g.coverUrl !== c.image) void updateGame(family.id, g.id, coverOf(c));
     }
   }, [campaigns, games, family.id]);
 

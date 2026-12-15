@@ -5,7 +5,7 @@ import { formatPlayers, formatPrice, isEnriched, relevantPrice } from '../lib/fo
 import { setStatus, updateGame } from '../lib/games';
 import { LEVEL_STYLE, agoFr, lastPlayed, levelOf, playsCount, today } from '../lib/levels';
 import { toast } from '../lib/toast';
-import { LEVEL_LABEL, MODE_LABEL, STATUS_LABEL, type Game } from '../lib/types';
+import { LEVEL_LABEL, MODE_LABEL, STATUS_LABEL, heldByLabel, isPlayable, type Game } from '../lib/types';
 import { STATUS_STYLE, cx } from '../lib/ui';
 import { formatPledgeAmount, pledgeAlerts, savePledge } from '../lib/pledge';
 import { SHOP_LABEL, bestPromo, euro, offersOf } from '../lib/deals';
@@ -60,7 +60,7 @@ function Chips({ game, footerShowsLoan }: { game: Game; footerShowsLoan: boolean
         </span>
       )}
       {game.myRating ? <StarRating value={game.myRating} size="sm" /> : null}
-      {game.status !== 'owned' && game.status !== 'pledged' && game.priority === 1 && (
+      {!isPlayable(game.status) && game.status !== 'pledged' && game.priority === 1 && (
         <span className={cx(chip, 'bg-red-500/10 text-red-700 dark:text-red-300')}>
           <Icon name="torch" className="size-3" />
           Prioritaire
@@ -118,11 +118,11 @@ function useFooter(game: Game): Footer {
     return { tone: 'bg-orange-500/10', main: delivery, btn: bought };
   }
 
-  if (game.status === 'owned') {
+  if (isPlayable(game.status)) {
     const exps = game.expansions ?? [];
     const wanted = exps.filter((e) => e.wanted && !e.owned).length;
     const boxes = exps.length ? `${exps.filter((e) => e.owned).length}/${exps.length} boîtes${wanted ? ` (+${wanted} souhaitée${wanted > 1 ? 's' : ''})` : ''}` : '';
-    if (game.loanedTo?.trim()) {
+    if (game.status === 'owned' && game.loanedTo?.trim()) {
       return {
         tone: 'bg-gold-400/15',
         main: <strong className="text-gold-600 dark:text-gold-300">Prêté à {game.loanedTo}</strong>,
@@ -132,10 +132,12 @@ function useFooter(game: Game): Footer {
     }
     const n = playsCount(game);
     const plays = game.plays ?? [];
+    const played = n ? `Joué ${agoFr(lastPlayed(game))}` : 'Jamais joué';
+    const nearby = game.status === 'nearby';
     return {
-      tone: 'bg-slate-500/5',
-      main: n ? `Joué ${agoFr(lastPlayed(game))}` : 'Jamais joué',
-      sub: [n ? `${n} partie${n > 1 ? 's' : ''}` : '', boxes].filter(Boolean).join(' · ') || undefined,
+      tone: nearby ? 'bg-teal-500/10' : 'bg-slate-500/5',
+      main: nearby ? <strong className="text-teal-700 dark:text-teal-300">{heldByLabel(game)}</strong> : played,
+      sub: [nearby ? played : '', n ? `${n} partie${n > 1 ? 's' : ''}` : '', boxes].filter(Boolean).join(' · ') || undefined,
       btn: {
         icon: 'plus',
         label: 'Partie',
@@ -211,7 +213,7 @@ export default function GameCard({ game, showStatus }: { game: Game; showStatus:
           <div className="flex items-start gap-2">
             <h3 className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold">{game.name}</h3>
             {showStatus && (
-              <span className={cx('grid size-6 shrink-0 place-items-center rounded-full', STATUS_STYLE[game.status].active)} title={STATUS_LABEL[game.status]}>
+              <span className={cx('grid size-6 shrink-0 place-items-center rounded-full', STATUS_STYLE[game.status].active)} title={game.status === 'nearby' ? heldByLabel(game) : STATUS_LABEL[game.status]}>
                 <Icon name={STATUS_ICON[game.status]} className="size-3.5" />
               </span>
             )}
@@ -235,7 +237,7 @@ export function GameTile({ game, showStatus }: { game: Game; showStatus: boolean
         <div className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-900/5 dark:ring-white/5">
           <Cover name={game.name} url={game.coverUrl || game.thumbUrl} className="aspect-square w-full text-3xl transition group-active:scale-[.98]" />
           {showStatus && (
-            <span className={cx('absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-full shadow', STATUS_STYLE[game.status].active)} title={STATUS_LABEL[game.status]}>
+            <span className={cx('absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-full shadow', STATUS_STYLE[game.status].active)} title={game.status === 'nearby' ? heldByLabel(game) : STATUS_LABEL[game.status]}>
               <Icon name={STATUS_ICON[game.status]} className="size-3.5" />
             </span>
           )}

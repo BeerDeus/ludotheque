@@ -13,7 +13,9 @@ export function useSession() {
   return s;
 }
 
-export type StatusFilter = Status | 'all' | 'wants';
+export type StatusFilter = Status | 'all' | 'wants' | 'playable';
+/** onglet « Jouables » : à la maison + chez les proches */
+export const isPlayableFilter = (s: StatusFilter) => s === 'playable' || s === 'owned' || s === 'nearby';
 /** onglet « Envies » : tout ce qui n'est pas encore à la maison */
 export const isWants = (s: StatusFilter) => s === 'wants' || s === 'wishlist' || s === 'watch' || s === 'pledged';
 

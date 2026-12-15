@@ -2,12 +2,12 @@ import type { Filters } from './context';
 import { isEnriched, normalize, relevantPrice } from './format';
 import { bestPromo } from './deals';
 import { lastPlayed, levelOf, playsCount } from './levels';
-import type { Game } from './types';
+import { isPlayable, type Game } from './types';
 
 export function applyFilters(games: Game[], f: Filters): Game[] {
   const q = normalize(f.q);
   const out = games.filter((g) => {
-    if (f.status === 'wants' ? g.status === 'owned' : f.status !== 'all' && g.status !== f.status) return false;
+    if (f.status === 'wants' ? isPlayable(g.status) : f.status === 'playable' ? !isPlayable(g.status) : f.status !== 'all' && g.status !== f.status) return false;
     if (f.pendingOnly && isEnriched(g)) return false;
     if (f.incompleteOnly && !g.missingParts?.trim()) return false;
     if (f.levels?.length) {
@@ -20,7 +20,7 @@ export function applyFilters(games: Game[], f: Filters): Game[] {
     if (f.promoOnly && !bestPromo(g)) return false;
     if (f.age != null && g.ageMin && g.ageMin > f.age) return false;
     if (q) {
-      const hay = `${g.name} ${g.tags.join(' ')} ${g.shop ?? ''} ${g.notes} ${(g.expansions ?? []).map((e) => e.name).join(' ')}`;
+      const hay = `${g.name} ${g.tags.join(' ')} ${g.shop ?? ''} ${g.heldBy ?? ''} ${g.notes} ${(g.expansions ?? []).map((e) => e.name).join(' ')}`;
       if (!normalize(hay).includes(q)) return false;
     }
     if (f.tags.length && !f.tags.every((t) => g.tags.includes(t))) return false;
@@ -84,6 +84,10 @@ export function applyFilters(games: Game[], f: Filters): Game[] {
     return r || byName(a, b);
   });
 }
+
+/** propriétaires déjà saisis (statut nearby), pour l'autocomplétion */
+export const allHolders = (games: Game[]) =>
+  Array.from(new Set(games.map((g) => g.heldBy?.trim()).filter((h): h is string => !!h))).sort((a, b) => a.localeCompare(b, 'fr'));
 
 export const allTags = (games: Game[]) =>
   Array.from(new Set(games.flatMap((g) => g.tags ?? []))).sort((a, b) => a.localeCompare(b, 'fr'));

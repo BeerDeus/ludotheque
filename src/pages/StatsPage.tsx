@@ -63,16 +63,19 @@ export default function StatsPage() {
   const { games } = useGames();
   const navigate = useNavigate();
   const owned = games.filter((g) => g.status === 'owned');
+  const nearby = games.filter((g) => g.status === 'nearby');
+  // parties : jeux à nous + chez les proches
+  const playable = [...owned, ...nearby];
   const wishlist = games.filter((g) => g.status === 'wishlist');
   const value = owned.reduce((s, g) => s + (g.priceBought ?? 0), 0);
   const budget = wishlist.reduce((s, g) => s + (g.priceTarget ?? 0), 0);
   const expOwned = games.reduce((s, g) => s + (g.expansions ?? []).filter((e) => e.owned).length, 0);
-  const plays = owned.reduce((s, g) => s + playsCount(g), 0);
+  const plays = playable.reduce((s, g) => s + playsCount(g), 0);
   const year = String(new Date().getFullYear());
-  const playsYear = owned.reduce((s, g) => s + (g.plays ?? []).filter((p) => p.date.startsWith(year)).length, 0);
+  const playsYear = playable.reduce((s, g) => s + (g.plays ?? []).filter((p) => p.date.startsWith(year)).length, 0);
   const neverPlayed = owned.filter((g) => !playsCount(g));
-  const mostPlayed = [...owned].filter((g) => playsCount(g)).sort((a, b) => playsCount(b) - playsCount(a)).slice(0, 5);
-  const recent = [...owned].filter((g) => lastPlayed(g)).sort((a, b) => (lastPlayed(b) ?? '').localeCompare(lastPlayed(a) ?? '')).slice(0, 5);
+  const mostPlayed = [...playable].filter((g) => playsCount(g)).sort((a, b) => playsCount(b) - playsCount(a)).slice(0, 5);
+  const recent = [...playable].filter((g) => lastPlayed(g)).sort((a, b) => (lastPlayed(b) ?? '').localeCompare(lastPlayed(a) ?? '')).slice(0, 5);
   const favorites = [...games].filter((g) => g.myRating).sort((a, b) => (b.myRating ?? 0) - (a.myRating ?? 0)).slice(0, 5);
   const loaned = owned.filter((g) => g.loanedTo?.trim());
 
@@ -125,6 +128,7 @@ export default function StatsPage() {
         {mostPlayed.length > 0 && card('Les plus joués', 'crown', <MiniList games={mostPlayed} extra={(g) => `${playsCount(g)} partie${playsCount(g) > 1 ? 's' : ''}`} />)}
         {recent.length > 0 && card('Joués récemment', 'calendar', <MiniList games={recent} extra={(g) => formatDay(lastPlayed(g))} />)}
         {favorites.length > 0 && card('Coups de cœur', 'sparkle', <MiniList games={favorites} extra={(g) => <StarRating value={g.myRating} size="sm" />} />)}
+        {nearby.length > 0 && card(`Chez les proches (${nearby.length})`, 'house', <MiniList games={nearby} extra={(g) => g.heldBy?.trim() || 'un proche'} />)}
         {loaned.length > 0 && card('Jeux prêtés', 'key', <MiniList games={loaned} extra={(g) => g.loanedTo} />)}
         {neverPlayed.length > 0 &&
           card(

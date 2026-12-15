@@ -32,7 +32,7 @@ Saisi par l'utilisateur :
 | champ | type | note |
 |---|---|---|
 | name | string | requis |
-| status | `'owned' \| 'pledged' \| 'wishlist' \| 'watch'` | pledged = soutenu en crowdfunding, en attente de livraison |
+| status | `'owned' \| 'nearby' \| 'pledged' \| 'wishlist' \| 'watch'` | pledged = soutenu en crowdfunding, en attente de livraison ; nearby = « Chez un proche » (possédé par quelqu'un d'autre, jouable chez lui : onglet **Jouables** avec les possédés, hors envies / veille promos) |
 | playersMin, playersMax | number | 0 = inconnu |
 | durationMin | number | durée typique en minutes, 0 = inconnue |
 | ageMin? | number | âge minimum conseillé |
@@ -47,6 +47,7 @@ Saisi par l'utilisateur :
 | mode? | `'coop' \| 'competitif' \| 'equipe' \| 'solo'` | type de jeu |
 | plays? | `{ id, date: 'YYYY-MM-DD', players?, winner?, note? }[]` | journal des parties — **jamais modifié par l'enrichissement** |
 | loanedTo? | string | « prêté à » |
+| heldBy? | string | statut `nearby` : « possédé par » (Belle-famille, Parents…) |
 | expansions? | `{ id, name, owned, wanted?, kind?, thumb?, bggId?, notes? }[]` (wanted = en wishlist) | extensions possédées ou suivies — **jamais modifiées par l'enrichissement** |
 | pledge? | `{ platform?, amount?, shipping?, currency?, pledgedAt?, delivery?, addressLock?: 'YYYY-MM-DD', addressOk?, managerUrl?, receivedAt? }` | suivi d'un pledge : rappel d'adresse 30 j avant `addressLock`, `addressOk: false` = à refaire (déménagement) — **jamais modifié par l'enrichissement** |
 | dealsIgnore? | string[] | URLs boutique « pas le bon produit » (veille promos) |

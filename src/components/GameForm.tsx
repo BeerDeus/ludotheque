@@ -6,9 +6,10 @@ import { updateGame } from '../lib/games';
 import { toast } from '../lib/toast';
 import { MODE_ICON } from '../lib/icons';
 import { levelOf } from '../lib/levels';
-import { LEVELS, LEVEL_LABEL, MODES, MODE_LABEL, PRIORITY_LABEL, type Game, type GameBase, type Priority } from '../lib/types';
+import { LEVELS, LEVEL_LABEL, MODES, MODE_LABEL, PRIORITY_LABEL, isPlayable, type Game, type GameBase, type Priority } from '../lib/types';
 import { cx } from '../lib/ui';
 import ChoiceChips from './ChoiceChips';
+import HeldByInput from './HeldByInput';
 import Modal from './Modal';
 import StarRating from './StarRating';
 import StatusControl from './StatusControl';
@@ -36,6 +37,7 @@ export default function GameForm({ game, onClose }: { game: Game; onClose: () =>
     level: game.level,
     mode: game.mode,
     loanedTo: game.loanedTo ?? '',
+    heldBy: game.heldBy ?? '',
     tags: (game.tags ?? []).join(', '),
     notes: game.notes ?? '',
     missingParts: game.missingParts ?? '',
@@ -43,6 +45,7 @@ export default function GameForm({ game, onClose }: { game: Game; onClose: () =>
   const [error, setError] = useState('');
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const owned = f.status === 'owned';
+  const playable = isPlayable(f.status);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -65,6 +68,7 @@ export default function GameForm({ game, onClose }: { game: Game; onClose: () =>
       level: f.level,
       mode: f.mode,
       loanedTo: f.loanedTo.trim(),
+      heldBy: f.heldBy.trim(),
       tags: parseTags(f.tags),
       notes: f.notes,
       missingParts: f.missingParts.trim(),
@@ -93,6 +97,8 @@ export default function GameForm({ game, onClose }: { game: Game; onClose: () =>
 
         <StatusControl value={f.status} onChange={(s) => set('status', s)} />
 
+        {f.status === 'nearby' && <HeldByInput id="gf-held" value={f.heldBy} onChange={(v) => set('heldBy', v)} games={games} />}
+
         <div className="flex items-center justify-between">
           <span className="label mb-0">Ma note</span>
           <StarRating value={f.myRating} onChange={(v) => set('myRating', v)} size="lg" />
@@ -115,13 +121,13 @@ export default function GameForm({ game, onClose }: { game: Game; onClose: () =>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          {owned
+          {playable
             ? field('gf-pb', 'Prix payé (€)', <input id="gf-pb" className="input" inputMode="decimal" value={f.priceBought} onChange={(e) => set('priceBought', e.target.value)} pattern="[0-9]+([.,][0-9]{1,2})?" />)
             : field('gf-pt', 'Prix cible (€)', <input id="gf-pt" className="input" inputMode="decimal" value={f.priceTarget} onChange={(e) => set('priceTarget', e.target.value)} pattern="[0-9]+([.,][0-9]{1,2})?" />)}
           {field('gf-shop', 'Boutique', <input id="gf-shop" className="input" value={f.shop} onChange={(e) => set('shop', e.target.value)} />)}
         </div>
 
-        {!owned && (
+        {!playable && (
           <div>
             <span className="label">Priorité</span>
             <div className="grid grid-cols-3 gap-1">
@@ -156,7 +162,7 @@ export default function GameForm({ game, onClose }: { game: Game; onClose: () =>
 
         {owned && field('gf-loan', 'Prêté à', <input id="gf-loan" className="input" placeholder="Personne" value={f.loanedTo} onChange={(e) => set('loanedTo', e.target.value)} />)}
 
-        {owned &&
+        {playable &&
           field(
             'gf-missing',
             'Matériel manquant / abîmé',

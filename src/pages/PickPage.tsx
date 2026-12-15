@@ -6,6 +6,7 @@ import Icon from '../components/Icon';
 import { useGames } from '../lib/context';
 import { MODE_ICON } from '../lib/icons';
 import { LEVEL_STYLE, formatDay, lastPlayed, levelOf, playsCount } from '../lib/levels';
+import { allHolders } from '../lib/filter';
 import { LEVELS, LEVEL_LABEL, MODES, MODE_LABEL, type Game, type Level, type PlayMode } from '../lib/types';
 import { cx } from '../lib/ui';
 
@@ -31,7 +32,12 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-/** « Que jouer ce soir ? » : filtre les jeux possédés disponibles et tire au sort */
+/** lieu d'un jeu jouable : '' = chez nous, sinon le proche qui le possède */
+const HOME = '';
+const OTHER = 'un proche';
+const placeOf = (g: Game) => (g.status === 'owned' ? HOME : g.heldBy?.trim() || OTHER);
+
+/** « Que jouer ce soir ? » : filtre les jeux jouables (chez nous / chez un proche) et tire au sort */
 export default function PickPage() {
   const { games } = useGames();
   const navigate = useNavigate();
@@ -42,12 +48,18 @@ export default function PickPage() {
   const [modes, setModes] = useState<PlayMode[]>([]);
   const [fresh, setFresh] = useState(true);
   const [pick, setPick] = useState<Game | null>(null);
+  const [places, setPlaces] = useState<string[]>([HOME]);
+  const holders = useMemo(() => {
+    const nearby = games.filter((g) => g.status === 'nearby');
+    return [...allHolders(nearby), ...(nearby.some((g) => !g.heldBy?.trim()) ? [OTHER] : [])];
+  }, [games]);
   const [rolling, setRolling] = useState(false);
 
   const candidates = useMemo(
     () =>
       games.filter((g) => {
-        if (g.status !== 'owned' || g.loanedTo?.trim()) return false;
+        if ((g.status !== 'owned' && g.status !== 'nearby') || (g.status === 'owned' && g.loanedTo?.trim())) return false;
+        if (holders.length && !places.includes(placeOf(g))) return false;
         if (players != null) {
           const min = g.playersMin || 1;
           const max = g.playersMax || min;
@@ -62,7 +74,7 @@ export default function PickPage() {
         if (modes.length && (!g.mode || !modes.includes(g.mode))) return false;
         return true;
       }),
-    [games, players, time, age, levels, modes],
+    [games, players, time, age, levels, modes, places, holders],
   );
 
   const roll = () => {
@@ -91,6 +103,19 @@ export default function PickPage() {
       <Header left={back} title="Que jouer ce soir ?" right={<span />} />
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-3 pt-4 pb-16">
         <section className="card flex flex-col gap-4 p-4">
+          {holders.length > 0 && (
+            <div>
+              <span className="label">On joue où ?</span>
+              <div className="flex flex-wrap gap-1.5">
+                {[HOME, ...holders].map((p) => (
+                  <Pill key={p} on={places.includes(p)} onClick={() => setPlaces(toggle(places, p))}>
+                    <Icon name={p === HOME ? 'shield' : 'house'} className="size-4" />
+                    {p === HOME ? 'Chez nous' : `Chez ${p}`}
+                  </Pill>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <span className="label">Combien de joueurs ?</span>
             <div className="flex flex-wrap gap-1.5">
@@ -155,6 +180,7 @@ export default function PickPage() {
             <div className="min-w-0">
               <p className="text-xs tracking-wide text-accent-700 uppercase dark:text-accent-300">Ce soir, on joue à</p>
               <h2 className="font-display text-xl leading-tight font-bold">{pick.name}</h2>
+              {pick.status === 'nearby' && <p className="text-xs text-teal-700 dark:text-teal-300">Chez {placeOf(pick)}</p>}
               <p className="mt-1 text-xs text-slate-500">
                 {lastPlayed(pick) ? `Dernière partie : ${formatDay(lastPlayed(pick))}` : 'Jamais joué — c’est le moment !'}
               </p>

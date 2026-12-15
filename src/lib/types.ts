@@ -1,13 +1,20 @@
 import type { Timestamp } from 'firebase/firestore';
 
-/** pledged = soutenu en crowdfunding, en attente de livraison */
-export type Status = 'owned' | 'pledged' | 'wishlist' | 'watch';
+/** pledged = soutenu en crowdfunding, en attente de livraison ; nearby = possédé par un proche (cf. heldBy) */
+export type Status = 'owned' | 'nearby' | 'pledged' | 'wishlist' | 'watch';
 export type Priority = 1 | 2 | 3;
 
-export const STATUSES: Status[] = ['owned', 'pledged', 'wishlist', 'watch'];
+export const STATUSES: Status[] = ['owned', 'nearby', 'pledged', 'wishlist', 'watch'];
+
+/** « Jouable » : à la maison ou chez un proche (pas une envie) */
+export const isPlayable = (s: Status) => s === 'owned' || s === 'nearby';
+
+/** « Possédé par X » (statut nearby) */
+export const heldByLabel = (g: { heldBy?: string }) => `Possédé par ${g.heldBy?.trim() || 'un proche'}`;
 
 export const STATUS_LABEL: Record<Status, string> = {
   owned: 'Possédé',
+  nearby: 'Chez un proche',
   pledged: 'Pledgé',
   wishlist: 'Wishlist',
   watch: 'À surveiller',
@@ -15,6 +22,7 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const STATUS_LABEL_PLURAL: Record<Status, string> = {
   owned: 'Possédés',
+  nearby: 'Chez des proches',
   pledged: 'Pledgés',
   wishlist: 'Wishlist',
   watch: 'À surveiller',
@@ -110,6 +118,8 @@ export interface GameBase {
   plays?: Play[];
   /** Prêté à… */
   loanedTo?: string;
+  /** Possédé par… (statut nearby) : « Belle-famille », « Parents »… */
+  heldBy?: string;
   notes: string;
   tags: string[];
   /** Matériel manquant / abîmé (markdown) */

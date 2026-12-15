@@ -9,25 +9,54 @@ import QuickAdd from '../components/QuickAdd';
 import Spinner from '../components/Spinner';
 import WantedExpansions from '../components/WantedExpansions';
 import { wantedOf } from '../lib/levels';
-import { isWants, useGames, useSession } from '../lib/context';
+import { isPlayableFilter, isWants, useGames, useSession, type StatusFilter } from '../lib/context';
 import PledgeAlerts from '../components/PledgeAlerts';
 import { markMoved } from '../lib/pledge';
 import { toast } from '../lib/toast';
 import { cx } from '../lib/ui';
 import { applyFilters } from '../lib/filter';
-import { STATUS_LABEL_PLURAL } from '../lib/types';
+import { STATUS_LABEL_PLURAL, isPlayable } from '../lib/types';
+
+type SwitchOpt = { key: StatusFilter; label: string; n: number };
 
 /** Sous-filtre de l'onglet « Envies » : tout / wishlist / surveillés */
 function WantsSwitch() {
-  const { games, filters, setFilters } = useGames();
-  const opts = [
-    { key: 'wants', label: 'Toutes', n: games.filter((g) => g.status !== 'owned').length },
-    { key: 'pledged', label: 'Pledgés', n: games.filter((g) => g.status === 'pledged').length },
-    { key: 'wishlist', label: 'Wishlist', n: games.filter((g) => g.status === 'wishlist').length },
-    { key: 'watch', label: 'Surveillés', n: games.filter((g) => g.status === 'watch').length },
-  ] as const;
+  const { games } = useGames();
+  const n = (s: string) => games.filter((g) => g.status === s).length;
   return (
-    <div className="flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800" role="tablist" aria-label="Type d’envie">
+    <SubSwitch
+      label="Type d’envie"
+      opts={[
+        { key: 'wants', label: 'Toutes', n: games.filter((g) => !isPlayable(g.status)).length },
+        { key: 'pledged', label: 'Pledgés', n: n('pledged') },
+        { key: 'wishlist', label: 'Wishlist', n: n('wishlist') },
+        { key: 'watch', label: 'Surveillés', n: n('watch') },
+      ]}
+    />
+  );
+}
+
+/** Sous-filtre de l'onglet « Jouables » : tout / à nous / chez les proches */
+function PlayableSwitch() {
+  const { games } = useGames();
+  const nearby = games.filter((g) => g.status === 'nearby').length;
+  if (!nearby) return null;
+  return (
+    <SubSwitch
+      label="Où sont les jeux"
+      opts={[
+        { key: 'playable', label: 'Tous', n: games.filter((g) => isPlayable(g.status)).length },
+        { key: 'owned', label: 'À nous', n: games.filter((g) => g.status === 'owned').length },
+        { key: 'nearby', label: 'Chez les proches', n: nearby },
+      ]}
+    />
+  );
+}
+
+function SubSwitch({ label, opts }: { label: string; opts: SwitchOpt[] }) {
+  const { filters, setFilters } = useGames();
+  return (
+    <div className="flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800" role="tablist" aria-label={label}>
       {opts.map((o) => (
         <button
           key={o.key}
@@ -70,7 +99,7 @@ export default function ListPage() {
   const { games, loading, error, filters } = useGames();
   const [adding, setAdding] = useState(false);
   const list = useMemo(() => applyFilters(games, filters), [games, filters]);
-  const showStatus = filters.status === 'all' || filters.status === 'wants';
+  const showStatus = filters.status === 'all' || filters.status === 'wants' || filters.status === 'playable';
   const showWanted = (filters.status === 'wishlist' || filters.status === 'wants') && !filters.q;
 
   return (
@@ -80,6 +109,7 @@ export default function ListPage() {
         <FilterBar />
         <PledgeAlerts />
         {isWants(filters.status) && <WantsSwitch />}
+        {isPlayableFilter(filters.status) && <PlayableSwitch />}
         {filters.status === 'pledged' && <MovedButton />}
         {showWanted && <WantedExpansions games={games} />}
         {loading ? (
@@ -93,7 +123,7 @@ export default function ListPage() {
             <p>
               {games.length === 0
                 ? 'Ta ludothèque est vide.'
-                : filters.status !== 'all' && filters.status !== 'wants' && !games.some((g) => g.status === filters.status)
+                : filters.status !== 'all' && filters.status !== 'wants' && filters.status !== 'playable' && !games.some((g) => g.status === filters.status)
                   ? `Aucun jeu en « ${STATUS_LABEL_PLURAL[filters.status]} ».`
                   : 'Aucun jeu ne correspond à la recherche.'}
             </p>
@@ -120,7 +150,7 @@ export default function ListPage() {
 
       <BottomNav onAdd={() => setAdding(true)} wantedExpansions={wantedOf(games).length} />
 
-      {adding && <QuickAdd initialStatus={filters.status === 'all' ? 'owned' : filters.status === 'wants' ? 'wishlist' : filters.status} onClose={() => setAdding(false)} />}
+      {adding && <QuickAdd initialStatus={filters.status === 'all' || filters.status === 'playable' ? 'owned' : filters.status === 'wants' ? 'wishlist' : filters.status} onClose={() => setAdding(false)} />}
     </>
   );
 }

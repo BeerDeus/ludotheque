@@ -235,6 +235,13 @@ const ICONS = {
       <path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01" strokeWidth={2.2} />
     </>
   ),
+  // chaumière (jeu possédé par un proche)
+  house: (
+    <>
+      <path d="M5.5 10.5 12 5l6.5 5.5V19.5h-13z" {...D} />
+      <path d="M3.5 12 12 4.5l8.5 7.5M5.5 10.5v9h13v-9M10 19.5v-5h4v5" />
+    </>
+  ),
   // clé (prêt)
   key: (
     <>

@@ -151,6 +151,14 @@ export default function DetailPage() {
             <span className="label">Type de jeu</span>
             <ChoiceChips options={MODES} labels={MODE_LABEL} icons={MODE_ICON} value={game.mode} onChange={(mode) => save({ mode })} />
           </div>
+          {game.status === 'nearby' && (
+            <div className="flex items-end gap-2">
+              <Icon name="house" className="mb-1.5 size-5 shrink-0 text-teal-500" />
+              <div className="min-w-0 flex-1">
+                <EditableField label="Possédé par" value={game.heldBy ?? ''} placeholder="Belle-famille, Parents, Julie…" onSave={(v) => save({ heldBy: v })} />
+              </div>
+            </div>
+          )}
           {owned && (
             <div className="flex items-end gap-2">
               <Icon name="key" className="mb-1.5 size-5 shrink-0 text-gold-500" />
