@@ -1,5 +1,5 @@
 {
-  "scannedAt": "2026-12-05",
+  "scannedAt": "2026-12-15",
   "criteria": [
     "Destinies",
     "Aeon's End",
@@ -53,9 +53,9 @@
         }
       ],
       "delivery": "mars 2028",
-      "funded": 2443,
-      "backers": 4438,
-      "raised": "1 221 379 €",
+      "funded": 3267,
+      "backers": 6013,
+      "raised": "1 633 302 €",
       "french": "yes",
       "frenchNote": "Awaken Realms annonce le jeu en anglais, espagnol, allemand, polonais et français (langue au choix dans le pledge). BGG ne liste encore qu'une version anglaise : normal avant production.",
       "exclusives": "- Gros all-in « **Mayhem in Firstlight** » (tout le contenu du jour 1 + extras) : chez Awaken Realms, une partie des stretch goals et extensions reste souvent réservée à la campagne → **à vérifier** avant de se contenter d'une future version boutique.\n- Stretch goal déjà débloqué : Grand Heist supplémentaire « Stuck in the Past ».",
@@ -72,7 +72,7 @@
       "bggId": 465820,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "dates, contributeurs, montant (API publique Gamefound)",
           "joueurs, langues (API BGG (versions/langues))",
@@ -89,9 +89,9 @@
       "publisher": "Juegorama",
       "platform": "gamefound",
       "url": "https://gamefound.com/en/projects/juegorama/dice-quest",
-      "status": "live",
+      "status": "ended",
       "startsAt": "2026-11-24T17:00:00Z",
-      "endsAt": "2026-12-11T20:00:00Z",
+      "endsAt": "2026-12-11T20:53:55.733Z",
       "summary": "Deux petites boîtes d'**aventure cartes + dés** sur le même moteur : escalader la tour de l'Éléphant (Conan, R. E. Howard) pour voler la gemme d'un sorcier, ou affronter l'horreur de Dunwich (Lovecraft). Pièges, créatures, alliés et équipement à ramasser en chemin. Rapide et rejouable.",
       "why": "Pas un gros jeu de campagne, mais un **filler d'aventure solo/coop** avec VF, pour les soirs sans temps pour Gloomhaven.",
       "similarTo": [
@@ -103,8 +103,8 @@
       "durationMin": 45,
       "ageMin": 12,
       "mode": "coop",
-      "backers": 908,
-      "raised": "63 466 €",
+      "backers": 1210,
+      "raised": "87 196 €",
       "french": "yes",
       "frenchNote": "Les deux jeux sont annoncés en anglais, allemand, français, italien et espagnol.",
       "imagePages": [
@@ -114,17 +114,19 @@
         "https://boardgamesorted.co.uk/crowdfunding/",
         "https://playednow.com/crowdfunding?sort=ending&lang=en"
       ],
-      "funded": 2116,
+      "funded": 2907,
       "bggId": 456572,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
+          "campagne terminée, chiffres finaux (API Gamefound, 15/12)",
           "dates, contributeurs, montant (API publique Gamefound)",
           "image officielle (vue)"
         ],
         "unverified": [
-          "langues (annonce relayée par agrégateur, pas encore sur BGG)"
+          "langues (annonce relayée par agrégateur, pas encore sur BGG)",
+          "ouverture d’un late pledge"
         ]
       }
     },
@@ -134,7 +136,7 @@
       "publisher": "Firetap Games",
       "platform": "kickstarter",
       "url": "https://www.kickstarter.com/projects/firetapgames/heroes-of-the-sanctum-echoes-of-the-firstborne-2026",
-      "status": "live",
+      "status": "ended",
       "startsAt": "2026-11-16",
       "endsAt": "2026-12-08T13:00:19-05:00",
       "summary": "Saison 3 d'un **jeu d'aventure en cartes solo** dark fantasy : on compose une équipe de héros pour affronter les créatures de la Faille, quête après quête, avec un système déterministe (peu de hasard). La campagne propose aussi la boîte de base, donc on peut commencer de zéro.",
@@ -168,7 +170,7 @@
       ],
       "shipping": "≈ 8 £ pour le jeu de base (pledge manager)",
       "delivery": "août 2027",
-      "funded": 397,
+      "funded": 505,
       "french": "unknown",
       "frenchNote": "BGG : anglais uniquement, aucune version française. Petit studio londonien : VO probable.",
       "exclusives": "Le pack « Saisons 1 à 3 » réunit toute la gamme. Petit éditeur qui vend surtout en direct : la présence en boutique (a fortiori en France) n'est pas garantie.",
@@ -180,20 +182,22 @@
         "https://kicktraq.com/projects/firetapgames/heroes-of-the-sanctum-echoes-of-the-firstborne-2026/",
         "https://boardgamesorted.co.uk/crowdfunding/"
       ],
-      "backers": 324,
-      "raised": "29 446 £",
+      "backers": 415,
+      "raised": "37 445 £",
       "bggId": 392452,
       "playersMax": 1,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
+          "campagne terminée, chiffres finaux (API Kickstarter, 15/12)",
           "fin, contributeurs, montant (Kickstarter (stats + widget officiel))",
           "1 joueur, poids 2,5, note 8,1 (113 votes), anglais seul (API BGG (versions/langues))",
           "image officielle (vue)"
         ],
         "unverified": [
-          "prix des pledges (relevés par agrégateur)"
+          "prix des pledges (relevés par agrégateur)",
+          "ouverture d’un late pledge"
         ]
       }
     },
@@ -203,9 +207,9 @@
       "publisher": "PHALANX",
       "platform": "gamefound",
       "url": "https://gamefound.com/en/projects/phalanx/dust-in-the-wind",
-      "status": "live",
+      "status": "ended",
       "startsAt": "2026-11-17T16:30:00Z",
-      "endsAt": "2026-12-10T20:30:00Z",
+      "endsAt": "2026-12-11T00:59:31.213Z",
       "summary": "Aventure **narrative coopérative** dans l'Ouest américain des années 1870 : des vagabonds enchaînent contrats, chasses à la prime et attaques de diligence, avec un ennemi revanchard à leurs trousses. Le jeu **garde la mémoire de vos choix** : l'or amassé fait monter la menace, la réputation attire les ennuis. Duels rapides, l'essentiel du poids est dans les dilemmes moraux. Campagne en plusieurs sessions.",
       "why": "Le plus proche de **Destinies** dans l'esprit (choix, conséquences, campagne), mais **hors de tes thèmes** : Far West des années 1870. Gardé pour info, à masquer si ça ne te parle pas.",
       "similarTo": [
@@ -234,9 +238,9 @@
         }
       ],
       "delivery": "novembre 2028",
-      "funded": 684,
-      "raised": "205 162 €",
-      "backers": 1028,
+      "funded": 975,
+      "raised": "292 599 €",
+      "backers": 1438,
       "french": "unknown",
       "frenchNote": "Fiche éditeur : anglais et polonais. PHALANX annonce des éditions FR/DE de ses jeux pour 2027, sans confirmer celui-ci.",
       "exclusives": "Contenu de l'**All-in** (329 €) probablement en partie réservé à la campagne — à vérifier sur la page.",
@@ -253,13 +257,15 @@
       "bggId": 473249,
       "theme": "western",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
+          "campagne terminée, chiffres finaux (API Gamefound, 15/12)",
           "dates, contributeurs, montant (API publique Gamefound)",
           "joueurs 1–6, langues : anglais seul (API BGG (versions/langues))"
         ],
         "unverified": [
-          "pledges (relevés par agrégateur)"
+          "pledges (relevés par agrégateur)",
+          "ouverture d’un late pledge"
         ]
       },
       "playersMin": 1
@@ -301,7 +307,7 @@
       ],
       "shipping": "≈ 9 € pour le Basic, TVA et port au pledge manager",
       "delivery": "décembre 2027",
-      "backers": 1327,
+      "backers": 1332,
       "raised": "143 310 €",
       "french": "no",
       "frenchNote": "Campagne en anglais uniquement (composants EN, appli traduite dans certaines langues). Lucky Duck se dit ouvert à des partenaires pour d'autres versions : rien d'annoncé en VF pour l'instant.",
@@ -323,7 +329,7 @@
       "ageMin": 12,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "campagne réussie, 1 327 contributeurs, 143 310 levés (Kickstarter (stats + widget officiel))",
           "1–4 j, 90 min, 12+, anglais seul (API BGG (versions/langues))",
@@ -375,7 +381,7 @@
       "funded": 1270,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "dates, contributeurs, montant (API publique Gamefound)",
           "1–4 j, 90 min, 13+, anglais seul (API BGG (versions/langues))",
@@ -383,6 +389,48 @@
         ],
         "unverified": [
           "précommandes ouvertes (la phase late pledge n'est pas exposée par l'API)"
+        ]
+      }
+    },
+    {
+      "id": "chronicle-themeborne",
+      "name": "Chronicle : The Game of Fantasy Adventure",
+      "publisher": "Themeborne",
+      "platform": "gamefound",
+      "url": "https://gamefound.com/projects/themeborne/chronicle",
+      "status": "upcoming",
+      "summary": "Jeu d’aventure **fantasy coopératif et legacy** des créateurs d’*Escape the Dark Castle*. Une campagne narrative à embranchements, racontée par un **livre de quêtes** façon « livre dont vous êtes le héros », combinée à l’exploration d’une carte. Les points de compétence gagnés en route font progresser les personnages. De 1 à 4 joueurs.",
+      "why": "Le récit à choix et l’exploration de *Destinies*, avec la campagne et la progression de *Gloomhaven*, en coop pur et en fantasy classique.",
+      "similarTo": [
+        "Destinies",
+        "Gloomhaven"
+      ],
+      "fit": 2,
+      "theme": "fantasy",
+      "playersMin": 1,
+      "playersMax": 4,
+      "mode": "coop",
+      "french": "unknown",
+      "frenchNote": "Aucune langue annoncée. Themeborne publie habituellement en anglais (*Escape the Dark Castle* a eu une VF chez un éditeur partenaire, après coup).",
+      "exclusives": "Pas encore annoncées.",
+      "imagePages": [
+        "https://imgcdn.gamefound.com/projectimage/projects/5247/0e2971de-781a-466b-8d8f-9424d10f6c59.jpg"
+      ],
+      "sources": [
+        "https://gamefound.com/projects/themeborne/chronicle",
+        "https://www.beastsofwar.com/?p=1937288"
+      ],
+      "verified": {
+        "at": "2026-12-15",
+        "checks": [
+          "page de prélancement Gamefound, 3 022 abonnés, pas de date (API publique Gamefound)",
+          "coop, legacy, 1–4 j, livre de quêtes + carte (Beasts of War)",
+          "image officielle = logo (vue)"
+        ],
+        "unverified": [
+          "date de lancement (page teasée depuis 2025, peu active)",
+          "bggId (introuvable sur BGG)",
+          "pledges, VF, exclusivités, durée"
         ]
       }
     },
@@ -415,7 +463,7 @@
         "https://forum.cwowd.com/t/depths-of-cadwallon-par-monolith-2026/81071"
       ],
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "page de prélancement, 7 355 abonnés (API publique Gamefound)",
           "2–5 j, édition anglais/français Monolith (API BGG (versions/langues))",
@@ -455,19 +503,25 @@
         "https://godisageek.com/2026/10/diablo-unbound-board-game-announced/",
         "https://www.wargamer.com/diablo-board-game/announced",
         "https://boardgamesorted.co.uk/crowdfunding/",
-        "https://www.gamenguide.com/articles/109107/20261022/diablo-unbound-brings-dark-fantasy-rpg-tabletop-gaming-four-players.htm"
+        "https://www.gamenguide.com/articles/109107/20261022/diablo-unbound-brings-dark-fantasy-rpg-tabletop-gaming-four-players.htm",
+        "https://glasscannonunplugged.com/blog/diablo-unbound-comes-to-gamefound-in-q1-2027/"
       ],
       "bggId": 405279,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
-          "page de prélancement publiée, 41 520 abonnés (API publique Gamefound)",
-          "1–4 j, 14+, anglais seul (API BGG (versions/langues))",
+          "page de prélancement, 42 265 abonnés, pas de date (API publique Gamefound, 15/12)",
+          "lancement annoncé au T1 2027, prix et pledges non publiés (blog Glass Cannon Unplugged)",
+          "1–4 j, 14+, anglais seul à ce jour (API BGG versions/langues, 15/12)",
           "image officielle (vue)"
         ],
         "unverified": [
-          "date de lancement (« T1 2027 » selon la presse)"
+          "date exacte de lancement",
+          "pledges / prix",
+          "VF",
+          "exclusivités hors Treasure Goblin",
+          "livraison"
         ]
       }
     },
@@ -503,7 +557,7 @@
         "https://www.triskeliongames.com/about-the-game"
       ],
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "page de prélancement, 4 943 abonnés (API publique Gamefound)",
           "1–4 j, 14+, anglais seul (API BGG (versions/langues))",
@@ -544,7 +598,7 @@
         "https://boardgamegeek.com/boardgame/415982"
       ],
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "page de prélancement, 4 660 abonnés (API publique Gamefound)",
           "1–4 j, 180 min, 14+, anglais seul (API BGG (versions/langues))",
@@ -585,7 +639,7 @@
         "https://boardgamegeek.com/boardgame/261393"
       ],
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "page de prélancement, 6 400 abonnés (API publique Gamefound)",
           "1ʳᵉ édition : 1–6 j, poids 4,5, note 8,6 (986 votes), anglais/espagnol (API BGG (versions/langues))",
@@ -625,7 +679,7 @@
         "https://ixbt.games/en/news/2026/10/21/assassins-creed-shadows-obzavedetsia-nastolnoi-takticeskoi-igroi-s-mexanikoi-stelsa.html"
       ],
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "page de prélancement, 4 152 abonnés, description officielle (API publique Gamefound)",
           "image officielle (vue)"
@@ -668,7 +722,7 @@
       "ageMin": 10,
       "theme": "fantasy",
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "1–4 j, 90 min, 10+, poids 3,5, anglais seul (API BGG (versions/langues))",
           "image de couverture (vue)"
@@ -704,7 +758,7 @@
         "https://gamefound.com/projects/frontier-games/valhalla-waits"
       ],
       "verified": {
-        "at": "2026-12-05",
+        "at": "2026-12-15",
         "checks": [
           "page de prélancement, 1 954 abonnés, description officielle (API publique Gamefound)",
           "image officielle (vue)"
